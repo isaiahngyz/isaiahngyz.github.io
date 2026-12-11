@@ -42,8 +42,10 @@
   --font-5xl: 3rem;
   /* 48px */
   --font-6xl: 3.5rem;
+  /* 56px */
+  --font-7xl: 4rem;
   /* 64px */
-  --font-7xl: 5rem;
+  --font-8xl: 5rem;
   /* 80px */
 }
 
@@ -267,7 +269,7 @@ section {
 
 .text-content h1 {
   font-family: "Satoshi-Black";
-  font-size: clamp(4rem, 5vw, var(--font-7xl));
+  font-size: clamp(4rem, 5vw, var(--font-8xl));
 }
 
 .text-content h2 {
@@ -383,20 +385,24 @@ section {
     order: 2;
     flex: 0 0 auto;
     padding: 0;
-    text-align: center;
+    text-align: left-align;
+  }
+
+  .text-content {
+    --heading-size: clamp(var(--font-s), 4vw, var(--font-l));
   }
 
   .text-content h1 {
-    font-size: clamp(var(--font-4xl), 10vw, var(--font-6xl));
+    font-size: calc(var(--heading-size) * 3.5);
   }
 
   .text-content h2 {
-    font-size: clamp(var(--font-l), 4vw, var(--font-xl));
+    font-size: var(--heading-size);
     margin-bottom: var(--margin-m);
   }
 
   .text-content p {
-    font-size: var(--font-m);
+    font-size: calc(var(--heading-size) * 0.85);
   }
 
   .home-content .side-bar {
