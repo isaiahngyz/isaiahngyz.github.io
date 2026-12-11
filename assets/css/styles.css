@@ -20,6 +20,10 @@
   --margin-xxl: 3rem;
   --margin-ll: 4rem;
 
+  /* Bottom edge of the desktop nav bar:
+     header top padding + link padding (top and bottom) + link line height */
+  --nav-bottom: calc(var(--margin-s) + 2 * var(--margin-s) + var(--font-ml) * 1.5);
+
   /* Font Size Variables */
   --font-xs: 0.75rem;
   /* 12px */
@@ -117,6 +121,7 @@ header {
 .nav-menu a {
   font-family: "Poppins-Medium";
   font-size: var(--font-ml);
+  line-height: 1.5; /* used by --nav-bottom */
   text-decoration: none;
   display: flex;
   align-items: center;
@@ -288,7 +293,9 @@ section {
 /* Front Image*/
 .stacked-wrapper .image-container {
   position: relative;
-  height: 100%;
+  /* Start the photo at the nav bar's bottom edge; height then stretches
+     to the same bottom edge as before, so only the top is cropped */
+  margin-top: calc(var(--nav-bottom) - var(--margin-xl));
   width: 50%;
   min-width: 28.125rem;
   min-height: 25rem;
@@ -373,6 +380,7 @@ section {
   .stacked-wrapper .image-container {
     order: 1;
     width: min(100%, 20rem, 40vh); /* shrink on short landscape phones */
+    margin-top: 0;
     height: auto;
     min-width: 0;
     min-height: 0;
