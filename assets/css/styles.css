@@ -52,7 +52,6 @@
   padding: 0;
   box-sizing: border-box;
   font-family: "Poppins-Medium";
-  overflow: hidden;
 }
 
 .resize-animation-stopper * {
@@ -63,7 +62,12 @@
 html,
 body {
   scroll-behavior: smooth;
-  overflow: auto;
+  overflow-x: hidden;
+}
+
+img {
+  display: block;
+  max-width: 100%;
 }
 
 /* Disable blue highlight on button click */
@@ -323,36 +327,75 @@ section {
     display: flex;
   }
 
-  /* HOME */
-  .home-content .stacked-wrapper {
-    flex-direction: column;
-    align-items: center;
-    gap: var(--margin-xxs);
+  /* HOME: stack photo, text, then social icons */
+  #home {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-top: 5rem; /* clear the hamburger button */
   }
 
-  .text-content {
+  #home .home-content {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: var(--margin-xl);
+  }
+
+  .home-content .stacked-wrapper {
+    order: 1;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--margin-xl);
+  }
+
+  .stacked-wrapper .image-container {
+    order: 1;
+    width: min(100%, 20rem, 40vh); /* shrink on short landscape phones */
+    height: auto;
+    min-width: 0;
+    min-height: 0;
+    aspect-ratio: 1 / 1;
+  }
+
+  .stacked-wrapper .text-content {
     order: 2;
+    flex: 0 0 auto;
+    padding: 0;
+    text-align: center;
   }
 
   .text-content h1 {
-    font-size: var(--font-4xl);
+    font-size: clamp(var(--font-4xl), 10vw, var(--font-6xl));
+  }
+
+  .text-content h2 {
+    font-size: clamp(var(--font-l), 4vw, var(--font-xl));
+    margin-bottom: var(--margin-m);
   }
 
   .text-content p {
     font-size: var(--font-m);
   }
 
-  .contact-button {
-    padding: var(--margin-s) var(--margin-l);
+  .home-content .side-bar {
+    order: 2;
+    flex-direction: row;
+    justify-content: center;
+    gap: var(--margin-l);
+    width: auto;
+    height: auto;
+    padding-bottom: 0;
   }
 
-  .image-container {
-    order: 1;
+  .side-bar .svg-button {
+    margin-bottom: 0;
   }
 
-  .image-container img {
-    width: 15rem;
-    height: 15rem;
+  .side-bar .vertical-line,
+  .side-bar .follow-text {
+    display: none;
   }
 }
 
