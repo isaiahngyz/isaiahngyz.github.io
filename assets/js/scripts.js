@@ -28,6 +28,23 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Keep the hero photo starting exactly below the desktop nav bar by
+  // measuring the real nav (handles zoom, font loading and font settings)
+  function syncNavBottom() {
+    const root = document.documentElement;
+    const isDesktop = getComputedStyle(menuToggle).display === 'none';
+    if (isDesktop) {
+      root.style.setProperty('--nav-bottom', `${Math.ceil(navMenu.getBoundingClientRect().bottom)}px`);
+    } else {
+      root.style.removeProperty('--nav-bottom');
+    }
+  }
+
+  syncNavBottom();
+  window.addEventListener('resize', syncNavBottom);
+  new ResizeObserver(syncNavBottom).observe(navMenu);
+  document.fonts.ready.then(syncNavBottom);
+
   // Run the function on page load
   updateActiveLink();
 

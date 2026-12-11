@@ -20,6 +20,11 @@
   --margin-xxl: 3rem;
   --margin-ll: 4rem;
 
+  /* Bottom edge of the desktop nav bar. scripts.js replaces this with the
+     measured value; this calculation is the fallback before JS runs:
+     header top padding + link padding (top and bottom) + link line height */
+  --nav-bottom: calc(3 * var(--margin-s) + var(--font-ml) * 1.5);
+
   /* Font Size Variables */
   --font-xs: 0.75rem;
   /* 12px */
@@ -117,6 +122,7 @@ header {
 .nav-menu a {
   font-family: "Poppins-Medium";
   font-size: var(--font-ml);
+  line-height: 1.5;
   text-decoration: none;
   display: flex;
   align-items: center;
@@ -288,7 +294,10 @@ section {
 /* Front Image*/
 .stacked-wrapper .image-container {
   position: relative;
-  height: 100%;
+  /* Start the photo at the nav bar's bottom edge. No fixed height: the
+     flex row stretches it to the same bottom edge as before, so only
+     the top of the photo is cropped. */
+  margin-top: max(0px, calc(var(--nav-bottom) - var(--margin-xl)));
   width: 50%;
   min-width: 28.125rem;
   min-height: 25rem;
@@ -373,6 +382,7 @@ section {
   .stacked-wrapper .image-container {
     order: 1;
     width: min(100%, 20rem, 40vh); /* shrink on short landscape phones */
+    margin-top: 0;
     height: auto;
     min-width: 0;
     min-height: 0;
