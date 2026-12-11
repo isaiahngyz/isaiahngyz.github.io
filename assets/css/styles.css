@@ -42,8 +42,10 @@
   --font-5xl: 3rem;
   /* 48px */
   --font-6xl: 3.5rem;
+  /* 56px */
+  --font-7xl: 4rem;
   /* 64px */
-  --font-7xl: 5rem;
+  --font-8xl: 5rem;
   /* 80px */
 }
 
@@ -52,7 +54,6 @@
   padding: 0;
   box-sizing: border-box;
   font-family: "Poppins-Medium";
-  overflow: hidden;
 }
 
 .resize-animation-stopper * {
@@ -60,10 +61,31 @@
   transition: none !important;
 }
 
+/* scripts.js animates nav-link scrolling with its own easing.
+   scroll-behavior is the fallback if the script doesn't run. */
 html,
 body {
-  scroll-behavior: smooth;
-  overflow: auto;
+  overflow-x: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Large screens: scale every rem-based size with the screen.
+   16px at 1920x1080, growing with whichever of width or height is
+   smaller (so ultrawides don't overflow vertically), capped at 150%. */
+@media (min-width: 1920px) {
+  html {
+    font-size: clamp(100%, min(0.833vw, 1.481vh), 150%);
+  }
+}
+
+img {
+  display: block;
+  max-width: 100%;
 }
 
 /* Disable blue highlight on button click */
@@ -87,6 +109,8 @@ header {
   z-index: 1000;
   width: fit-content;
   padding: var(--margin-s) var(--margin-xxl);
+  /* Keep the nav aligned with the centred content on ultrawide screens */
+  right: max(0px, calc((100vw - 120rem) / 2));
 }
 
 .nav-menu {
@@ -94,7 +118,7 @@ header {
   list-style: none;
   display: flex;
   height: 100%;
-  border-radius: 5px;
+  border-radius: 0.3125rem;
   width: fit-content;
   background-color: var(--primary-color);
 }
@@ -123,7 +147,7 @@ header {
   flex-direction: column;
   justify-content: center;
   width: fit-content;
-  height: 40px;
+  height: 2.5rem;
   gap: 0.3rem;
   background: none;
   border: none;
@@ -178,6 +202,10 @@ section {
   display: flex;
   height: 100%;
   width: 100%;
+  /* Content width at 1920px; centred beyond that so ultrawides keep
+     the same proportions instead of stretching */
+  max-width: 116rem;
+  margin-inline: auto;
   align-items: stretch;
   gap: var(--margin-xl);
 }
@@ -188,18 +216,23 @@ section {
   align-items: center;
   justify-content: flex-end;
   height: 100%;
-  width: clamp(30px, 3vw, 80px);
-  min-width: 30px;
+  width: clamp(1.875rem, 3vw, 5rem);
+  min-width: 1.875rem;
   box-sizing: border-box;
   padding-bottom: 11rem;
 }
 
 .side-bar .svg-button {
   display: inline-flex;
-  min-height: 30px;
+  min-height: 1.875rem;
   fill: var(--secondary-color);
   transition: fill 0.3s ease, transform 0.3s ease;
   margin-bottom: var(--margin-m)
+}
+
+.side-bar .svg-button svg {
+  width: 1.875rem;
+  height: 1.875rem;
 }
 
 .side-bar .svg-button:hover {
@@ -208,8 +241,8 @@ section {
 }
 
 .side-bar .vertical-line {
-  min-width: 2px;
-  min-height: 60px;
+  min-width: 0.125rem;
+  min-height: 3.75rem;
   background-color: var(--secondary-color);
   margin-bottom: var(--margin-xxl);
 }
@@ -243,7 +276,7 @@ section {
 
 .text-content h1 {
   font-family: "Satoshi-Black";
-  font-size: clamp(4rem, 5vw, var(--font-7xl));
+  font-size: clamp(4rem, 5vw, var(--font-8xl));
 }
 
 .text-content h2 {
@@ -266,8 +299,8 @@ section {
   position: relative;
   height: 100%;
   width: 50%;
-  min-width: 450px;
-  min-height: 400px;
+  min-width: 28.125rem;
+  min-height: 25rem;
 }
 
 .image-container img {
@@ -290,7 +323,7 @@ section {
     top: 0;
     right: 0;
     height: 100%;
-    width: 180px;
+    width: 11.25rem;
     background-color: var(--primary-color);
     padding-top: 5rem;
     transition: transform 0.3s ease;
@@ -299,7 +332,7 @@ section {
   }
 
   .nav-menu li {
-    min-height: 50px;
+    min-height: 3.125rem;
   }
 
   .nav-menu a {
@@ -323,36 +356,79 @@ section {
     display: flex;
   }
 
-  /* HOME */
+  /* HOME: stack photo, text, then social icons */
+  #home {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-top: 5rem; /* clear the hamburger button */
+  }
+
+  #home .home-content {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: var(--margin-xl);
+  }
+
   .home-content .stacked-wrapper {
+    order: 1;
+    flex: 0 0 auto;
     flex-direction: column;
     align-items: center;
-    gap: var(--margin-xxs);
+    gap: var(--margin-xl);
+  }
+
+  .stacked-wrapper .image-container {
+    order: 1;
+    width: min(100%, 20rem, 40vh); /* shrink on short landscape phones */
+    height: auto;
+    min-width: 0;
+    min-height: 0;
+    aspect-ratio: 1 / 1;
+  }
+
+  .stacked-wrapper .text-content {
+    order: 2;
+    flex: 0 0 auto;
+    padding: 0;
+    text-align: left-align;
   }
 
   .text-content {
-    order: 2;
+    --heading-size: clamp(var(--font-s), 4vw, var(--font-l));
   }
 
   .text-content h1 {
-    font-size: var(--font-4xl);
+    font-size: calc(var(--heading-size) * 3.5);
+  }
+
+  .text-content h2 {
+    font-size: var(--heading-size);
+    margin-bottom: var(--margin-m);
   }
 
   .text-content p {
-    font-size: var(--font-m);
+    font-size: calc(var(--heading-size) * 0.85);
   }
 
-  .contact-button {
-    padding: var(--margin-s) var(--margin-l);
+  .home-content .side-bar {
+    order: 2;
+    flex-direction: row;
+    justify-content: center;
+    gap: var(--margin-l);
+    width: auto;
+    height: auto;
+    padding-bottom: 0;
   }
 
-  .image-container {
-    order: 1;
+  .side-bar .svg-button {
+    margin-bottom: 0;
   }
 
-  .image-container img {
-    width: 15rem;
-    height: 15rem;
+  .side-bar .vertical-line,
+  .side-bar .follow-text {
+    display: none;
   }
 }
 
