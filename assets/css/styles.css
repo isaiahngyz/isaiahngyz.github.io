@@ -59,9 +59,9 @@
   transition: none !important;
 }
 
+/* Smooth scrolling is handled in scripts.js for nav links */
 html,
 body {
-  scroll-behavior: smooth;
   overflow-x: hidden;
 }
 
