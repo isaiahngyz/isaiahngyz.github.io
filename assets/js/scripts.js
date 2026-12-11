@@ -9,7 +9,18 @@ window.addEventListener("resize", () => {
   }, 400);
 });
 
-document.addEventListener('DOMContentLoaded', () => {
+// Run setup once the page is ready. If the page has already finished loading
+// by the time this script runs (some hosts and previewers load scripts late),
+// run it straight away instead of waiting for an event that already happened.
+function onReady(callback) {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', callback);
+  } else {
+    callback();
+  }
+}
+
+onReady(() => {
   const menuToggle = document.querySelector('.menu-toggle');
   const navMenu = document.querySelector('.nav-menu');
   const nav = document.querySelector('nav');
@@ -74,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Jump straight there if the visitor has asked their device for less motion
     if (reduceMotion.matches || distance === 0) {
-      window.scrollTo(0, endY);
+      window.scrollTo({ top: endY, behavior: 'instant' });
       return;
     }
 
@@ -84,7 +95,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function step(now) {
       const progress = Math.min((now - startTime) / duration, 1);
-      window.scrollTo(0, startY + distance * easeInOutCubic(progress));
+      // 'instant' so the CSS smooth-scroll fallback doesn't smooth each frame again
+      window.scrollTo({ top: startY + distance * easeInOutCubic(progress), behavior: 'instant' });
       scrollFrame = progress < 1 ? requestAnimationFrame(step) : null;
     }
 

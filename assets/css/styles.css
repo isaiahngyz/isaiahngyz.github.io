@@ -61,10 +61,17 @@
   transition: none !important;
 }
 
-/* Smooth scrolling is handled in scripts.js for nav links */
+/* scripts.js animates nav-link scrolling with its own easing.
+   scroll-behavior is the fallback if the script doesn't run. */
 html,
 body {
   overflow-x: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 /* Large screens: scale every rem-based size with the screen.
