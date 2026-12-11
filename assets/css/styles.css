@@ -65,6 +65,15 @@ body {
   overflow-x: hidden;
 }
 
+/* Large screens: scale every rem-based size with the screen.
+   16px at 1920x1080, growing with whichever of width or height is
+   smaller (so ultrawides don't overflow vertically), capped at 150%. */
+@media (min-width: 1920px) {
+  html {
+    font-size: clamp(100%, min(0.833vw, 1.481vh), 150%);
+  }
+}
+
 img {
   display: block;
   max-width: 100%;
@@ -91,6 +100,8 @@ header {
   z-index: 1000;
   width: fit-content;
   padding: var(--margin-s) var(--margin-xxl);
+  /* Keep the nav aligned with the centred content on ultrawide screens */
+  right: max(0px, calc((100vw - 120rem) / 2));
 }
 
 .nav-menu {
@@ -98,7 +109,7 @@ header {
   list-style: none;
   display: flex;
   height: 100%;
-  border-radius: 5px;
+  border-radius: 0.3125rem;
   width: fit-content;
   background-color: var(--primary-color);
 }
@@ -127,7 +138,7 @@ header {
   flex-direction: column;
   justify-content: center;
   width: fit-content;
-  height: 40px;
+  height: 2.5rem;
   gap: 0.3rem;
   background: none;
   border: none;
@@ -182,6 +193,10 @@ section {
   display: flex;
   height: 100%;
   width: 100%;
+  /* Content width at 1920px; centred beyond that so ultrawides keep
+     the same proportions instead of stretching */
+  max-width: 116rem;
+  margin-inline: auto;
   align-items: stretch;
   gap: var(--margin-xl);
 }
@@ -192,18 +207,23 @@ section {
   align-items: center;
   justify-content: flex-end;
   height: 100%;
-  width: clamp(30px, 3vw, 80px);
-  min-width: 30px;
+  width: clamp(1.875rem, 3vw, 5rem);
+  min-width: 1.875rem;
   box-sizing: border-box;
   padding-bottom: 11rem;
 }
 
 .side-bar .svg-button {
   display: inline-flex;
-  min-height: 30px;
+  min-height: 1.875rem;
   fill: var(--secondary-color);
   transition: fill 0.3s ease, transform 0.3s ease;
   margin-bottom: var(--margin-m)
+}
+
+.side-bar .svg-button svg {
+  width: 1.875rem;
+  height: 1.875rem;
 }
 
 .side-bar .svg-button:hover {
@@ -212,8 +232,8 @@ section {
 }
 
 .side-bar .vertical-line {
-  min-width: 2px;
-  min-height: 60px;
+  min-width: 0.125rem;
+  min-height: 3.75rem;
   background-color: var(--secondary-color);
   margin-bottom: var(--margin-xxl);
 }
@@ -270,8 +290,8 @@ section {
   position: relative;
   height: 100%;
   width: 50%;
-  min-width: 450px;
-  min-height: 400px;
+  min-width: 28.125rem;
+  min-height: 25rem;
 }
 
 .image-container img {
@@ -294,7 +314,7 @@ section {
     top: 0;
     right: 0;
     height: 100%;
-    width: 180px;
+    width: 11.25rem;
     background-color: var(--primary-color);
     padding-top: 5rem;
     transition: transform 0.3s ease;
@@ -303,7 +323,7 @@ section {
   }
 
   .nav-menu li {
-    min-height: 50px;
+    min-height: 3.125rem;
   }
 
   .nav-menu a {
