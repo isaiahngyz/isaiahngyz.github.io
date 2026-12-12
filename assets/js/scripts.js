@@ -131,13 +131,12 @@ onReady(() => {
   });
 });
 
-// JavaScript to dynamically adjust section padding based on header height
-document.addEventListener('DOMContentLoaded', function() {
-  const headerHeight = document.querySelector('header').offsetHeight;
-  const sections = document.querySelectorAll('section');
-  console.log(headerHeight);
-  
-  sections.forEach(section => {
-    section.style.paddingTop = `${headerHeight}px`; // Add extra spacing if needed
-  });
+// JavaScript to dynamically adjust the first sections padding based on header height
+document.addEventListener('DOMContentLoaded', function () {
+  const header = document.querySelector('header');
+  const firstSection = document.querySelector('section');
+
+  if (header && firstSection) {
+    firstSection.style.paddingTop = `${header.offsetHeight}px`;
+  }
 });
