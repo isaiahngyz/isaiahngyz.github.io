@@ -394,11 +394,10 @@ section {
 .about-details {
   grid-column: 2;
   grid-row: 3;
-  padding-top: var(--margin-s);
 }
 
 .about-details h3 {
-  margin: var(--margin-s) 0 var(--margin-xs);
+  margin: var(--margin-m) 0 var(--margin-xs);
   font-family: "Satoshi-Bold";
   font-size: var(--font-xl);
 }

@@ -88,12 +88,14 @@
       <h2 class="about-heading">About Me</h2>
       <div class="about-band" aria-hidden="true"></div>
       <p class="about-intro">
-        Lorem ipsum dolor sit amet, consectetur adipiscing elit. Praesent
-        quis dolor id ligula semper elementum feugiat pretium nulla. Nunc
-        non commodo dolor. Nunc mollis
+        I am a freshman from National University of Singapore, currently pursuing a Bachelor of Engineering (Computer
+        Engineering).
+        I have a passion for engineering and enjoy working in teams. I am particularly interested in
+        robotics and computer vision, areas in which I have pursued projects and learning opportunities. I am
+        inquisitive in nature, which drives me to delve deep into problems and dissect them to create solutions.
       </p>
       <div class="about-details">
-        <h3>Work</h3>
+        <h3>Work Experience</h3>
         <ul class="about-list">
           {% for item in site.data.work %}
           <li class="about-item">
@@ -105,13 +107,13 @@
           </li>
           {% endfor %}
         </ul>
-        
+
         <h3>Education</h3>
         <ul class="about-list">
           {% for item in site.data.education %}
           <li class="about-item">
-            <img class="about-logo" src="assets/images/logos/{{ item.logo }}" alt="Organisation Logo" 
-            onerror="this.onerror=null; this.src='assets/images/logos/default_education.svg'; this.classList.add('fallback-logo');" />
+            <img class="about-logo" src="assets/images/logos/{{ item.logo }}" alt="Organisation Logo"
+              onerror="this.onerror=null; this.src='assets/images/logos/default_education.svg'; this.classList.add('fallback-logo');" />
             <p class="about-title">{{ item.title | escape }}</p>
             <p class="about-org">{{ item.org | escape }}</p>
             <p class="about-date">{{ item.date | escape }}</p>
