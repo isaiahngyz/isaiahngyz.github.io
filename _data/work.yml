@@ -1,0 +1,8 @@
+# Work entries
+# Each entry starts with "- ". Leave out "logo" if there isn't one.
+# Logos go in assets/images/logos/
+
+- logo: company.png
+  title: Robotics Engineering Intern
+  org: Company name
+  date: May 2024 – Aug 2024

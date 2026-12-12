@@ -1,3 +1,5 @@
+---
+---
 <!DOCTYPE html>
 <html lang="en">
 
@@ -93,27 +95,32 @@
       <div class="about-details">
         <h3>Education</h3>
         <ul class="about-list">
-          <!-- Copy this whole <li> block to add an entry -->
+          {% for item in site.data.education %}
           <li class="about-item">
-            <img class="about-logo" src="assets/images/logos/nus.png" alt="" />
-            <p class="about-title">Bachelor of Engineering (Computer Engineering)</p>
-            <p class="about-org">National University of Singapore</p>
-            <p class="about-date">Aug 2022 – Present</p>
+            {% if item.logo %}
+            <img class="about-logo" src="assets/images/logos/{{ item.logo }}" alt="" />
+            {% endif %}
+            <p class="about-title">{{ item.title | escape }}</p>
+            <p class="about-org">{{ item.org | escape }}</p>
+            <p class="about-date">{{ item.date | escape }}</p>
           </li>
+          {% endfor %}
         </ul>
 
         <h3>Work</h3>
         <ul class="about-list">
+          {% for item in site.data.work %}
           <li class="about-item">
-            <img class="about-logo" src="assets/images/logos/company.png" alt="" />
-            <p class="about-title">Robotics Engineering Intern</p>
-            <p class="about-org">Company name</p>
-            <p class="about-date">May 2024 – Aug 2024</p>
+            {% if item.logo %}
+            <img class="about-logo" src="assets/images/logos/{{ item.logo }}" alt="" />
+            {% endif %}
+            <p class="about-title">{{ item.title | escape }}</p>
+            <p class="about-org">{{ item.org | escape }}</p>
+            <p class="about-date">{{ item.date | escape }}</p>
           </li>
+          {% endfor %}
         </ul>
       </div>
-
-
     </div>
   </section>
 

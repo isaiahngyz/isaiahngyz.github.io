@@ -1,0 +1,12 @@
+# Education entries
+# Each entry starts with "- ". Leave out "logo" if there isn't one.
+# Logos go in assets/images/logos/
+
+- logo: nus.png
+  title: Bachelor of Engineering (Computer Engineering)
+  org: National University of Singapore
+  date: Aug 2022 – Present
+
+- title: Diploma in Engineering
+  org: School 2
+  date: 2018 – 2021
