@@ -93,27 +93,25 @@
         non commodo dolor. Nunc mollis
       </p>
       <div class="about-details">
-        <h3>Education</h3>
+        <h3>Work</h3>
         <ul class="about-list">
-          {% for item in site.data.education %}
+          {% for item in site.data.work %}
           <li class="about-item">
-            {% if item.logo %}
-            <img class="about-logo" src="assets/images/logos/{{ item.logo }}" alt="" />
-            {% endif %}
+            <img class="about-logo" src="assets/images/logos/{{ item.logo }}" alt="Organisation Logo"
+              onerror="this.onerror=null; this.src='assets/images/logos/default_work.svg'; this.classList.add('fallback-logo');" />
             <p class="about-title">{{ item.title | escape }}</p>
             <p class="about-org">{{ item.org | escape }}</p>
             <p class="about-date">{{ item.date | escape }}</p>
           </li>
           {% endfor %}
         </ul>
-
-        <h3>Work</h3>
+        
+        <h3>Education</h3>
         <ul class="about-list">
-          {% for item in site.data.work %}
+          {% for item in site.data.education %}
           <li class="about-item">
-            {% if item.logo %}
-            <img class="about-logo" src="assets/images/logos/{{ item.logo }}" alt="" />
-            {% endif %}
+            <img class="about-logo" src="assets/images/logos/{{ item.logo }}" alt="Organisation Logo" 
+            onerror="this.onerror=null; this.src='assets/images/logos/default_education.svg'; this.classList.add('fallback-logo');" />
             <p class="about-title">{{ item.title | escape }}</p>
             <p class="about-org">{{ item.org | escape }}</p>
             <p class="about-date">{{ item.date | escape }}</p>

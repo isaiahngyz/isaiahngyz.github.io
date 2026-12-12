@@ -410,11 +410,10 @@ section {
   gap: var(--margin-m);
 }
 
-/* Each entry:  [logo]  Title ............ Date
-                        Organisation
-   The logo column keeps its width, so entries without a logo still line up. */
+/* Input entries in yml file */
 .about-item {
   --about-logo-size: 2.75rem;
+  position: relative;
   display: grid;
   grid-template-columns: var(--about-logo-size) minmax(0, 1fr) auto;
   grid-template-areas:
@@ -426,9 +425,16 @@ section {
 
 .about-logo {
   grid-area: logo;
-  width: var(--about-logo-size);
-  height: var(--about-logo-size);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+}
+
+.about-logo.fallback-logo {
+  width: 2rem;
+  height: 2rem;
 }
 
 .about-title {
@@ -615,9 +621,12 @@ section {
   }
 
   .about-item {
-    font-size: var(--font-m);
+    grid-template-columns: var(--about-logo-size) minmax(0, 1fr);
+    grid-template-areas:
+      "logo title"
+      "logo org"
+      ".    date";
   }
-
 }
 
 @media (max-width: 300px) {

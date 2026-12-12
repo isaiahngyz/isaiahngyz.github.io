@@ -2,7 +2,17 @@
 # Each entry starts with "- ". Leave out "logo" if there isn't one.
 # Logos go in assets/images/logos/
 
-- logo: company.png
-  title: Robotics Engineering Intern
-  org: Company name
-  date: May 2024 – Aug 2024
+- logo: technoarts.png
+  title: Lead Robotics Coach
+  org: TechnoArts SG
+  date: Aug 2026 - Present
+
+- logo: soe.jpg
+  title: Temp Technical Support
+  org: Ngee Ann Polytechnic, School of Engineering
+  date: May 2024 - Aug 2024
+
+- logo: astar.png
+  title: Research Attachment
+  org: A*STAR Institute for Infocomm Research (I2R)
+  date: Feb 2023 - Apr 2023
