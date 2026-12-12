@@ -125,8 +125,24 @@
   </section>
 
   <section id="projects">
-    <h2>Projects</h2>
-    <p>This is the projects section.</p>
+    <div class="projects-header">
+      <h2>Projects</h2>
+    </div>
+
+    <div class="projects-grid">
+      {% for project in site.data.projects %}
+      <button class="project" type="button" data-project="{{ forloop.index0 }}"
+        aria-label="Open details: {{ project.alt | escape }}">
+        <img src="assets/images/projects/{{ project.image }}" alt="{{ project.alt | escape }}" decoding="async" />
+      </button>
+      {% endfor %}
+    </div>
+
+    <!-- Project pop-up. Content will be filled in later. -->
+    <dialog class="project-dialog" aria-label="Project details">
+      <button class="project-dialog-close" type="button" aria-label="Close">&times;</button>
+      <div class="project-dialog-content"></div>
+    </dialog>
   </section>
 
   <section id="contact">

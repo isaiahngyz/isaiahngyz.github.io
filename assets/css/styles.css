@@ -2,6 +2,9 @@
 @import url('poppins.css');
 
 :root {
+  /* Limit page width*/
+  --content-max: 95rem;
+  --page-gutter: clamp(1.25rem, 5vw, 6rem);
 
   /* Colour Variables */
   --primary-color: #FFFFFF;
@@ -61,6 +64,10 @@
   transition: none !important;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 /* scripts.js animates nav-link scrolling with its own easing.
    scroll-behavior is the fallback if the script doesn't run. */
 html,
@@ -108,9 +115,9 @@ header {
   padding: 0;
   z-index: 1000;
   width: fit-content;
-  padding: var(--margin-s) var(--margin-xxl);
-  /* Keep the nav aligned with the centred content on ultrawide screens */
-  right: max(0px, calc((100vw - 120rem) / 2));
+  padding: var(--margin-s) 0;
+  right: calc(max(var(--page-gutter), (100% - var(--content-max)) / 2) - var(--margin-m));
+
 }
 
 .nav-menu {
@@ -186,7 +193,7 @@ header {
 
 /* SECTION */
 section {
-  padding: var(--margin-xl);
+  padding: var(--margin-xl) var(--page-gutter);
   min-height: 100vh;
 }
 
@@ -205,7 +212,7 @@ section {
   width: 100%;
   /* Content width at 1920px; centred beyond that so ultrawides keep
      the same proportions instead of stretching */
-  max-width: 116rem;
+  max-width: var(--content-max);
   margin-inline: auto;
   align-items: stretch;
   gap: var(--margin-xl);
@@ -327,7 +334,7 @@ section {
   grid-template-rows: auto auto 1fr;
   column-gap: var(--margin-xxl);
   width: 100%;
-  max-width: 116rem;
+  max-width: var(--content-max);
   margin-inline: auto;
 }
 
@@ -411,7 +418,7 @@ section {
 
 /* Input entries in yml file */
 .about-item {
-  --about-logo-size: 2.75rem;
+  --about-logo-size: 2.5rem;
   position: relative;
   display: grid;
   grid-template-columns: var(--about-logo-size) minmax(0, 1fr) auto;
@@ -456,12 +463,181 @@ section {
   white-space: nowrap;
 }
 
+/* PROJECTS */
+#projects {
+  padding-top: 4rem; /* start the green band just below the nav bar */
+}
+
+/* Green band, stretched to both screen edges */
+.projects-header {
+  margin-inline: calc(50% - 50vw);
+  margin-bottom: var(--margin-l);
+  background-color: var(--secondary-color);
+}
+
+.projects-header h2 {
+  /* Line the heading up with the left edge of the photo grid */
+    padding: var(--margin-s) max(var(--page-gutter), calc((100% - var(--content-max)) / 2));
+  font-family: "Satoshi-Black";
+  font-size: clamp(var(--font-4xl), 3vw, var(--font-5xl));
+  color: var(--primary-color);
+}
+
+/* Justified photo rows. scripts.js plans the rows so every row (including
+   the last) fills the width, and sets each photo's size. The rules below
+   are the fallback layout used before/without JavaScript. */
+.projects-grid {
+  --row-height: clamp(7.5rem, 18vw, 16rem); /* target height of each row */
+  --gap: var(--margin-s);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--gap);
+  max-width: var(--content-max);
+  margin-inline: auto;
+}
+
+/* Fallback only: keeps the last row from stretching */
+.projects-grid::after {
+  content: "";
+  flex: 999999 1 0;
+  margin-left: calc(-1 * var(--gap));
+}
+
+.project {
+  --ratio: 1.5;
+  flex: calc(var(--ratio) * 100) 1 min(calc(var(--ratio) * var(--row-height)), 100%);
+  aspect-ratio: var(--ratio);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.project img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Once scripts.js has planned the rows, it sets each photo's size */
+.projects-grid.is-planned::after {
+  display: none;
+}
+
+.projects-grid.is-planned .project {
+  flex: none;
+  aspect-ratio: auto;
+}
+
+/* The last photo in each row absorbs any sub-pixel rounding,
+   so every row ends exactly at the right edge */
+.projects-grid.is-planned .project.row-end {
+  flex-grow: 1;
+}
+
+/* Each photo is a button, so it can be clicked or opened with the keyboard.
+   Clear the browser's default button styling. */
+.project {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+/* Keyboard focus ring, drawn inside the photo so it isn't clipped */
+.project:focus-visible {
+  outline: 3px solid var(--accent-color);
+  outline-offset: -3px;
+}
+
+/* Slight zoom on hover (mouse) or keyboard focus. The photo's box stays the
+   same size and overflow: hidden crops the zoomed edges. */
+@media (prefers-reduced-motion: no-preference) {
+  .project img {
+    transition: transform 0.4s ease;
+  }
+
+  .project:focus-visible img {
+    transform: scale(1.05);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .project:hover img {
+    transform: scale(1.05);
+  }
+}
+
+/* Project pop-up */
+.project-dialog {
+  width: min(90vw, 60rem);
+  min-height: min(70vh, 36rem); /* looks like a page even while empty */
+  max-height: 85vh;
+  margin: auto;
+  padding: var(--margin-xl);
+  border: none;
+  border-radius: 0.5rem;
+  color: var(--secondary-color);
+  background-color: var(--primary-color);
+}
+
+.project-dialog::backdrop {
+  background-color: rgb(0 0 0 / 0.6);
+}
+
+.project-dialog-close {
+  position: absolute;
+  top: var(--margin-s);
+  right: var(--margin-s);
+  width: 2.5rem;
+  height: 2.5rem;
+  border: none;
+  border-radius: 50%;
+  font-size: var(--font-2xl);
+  line-height: 1;
+  color: var(--secondary-color);
+  background: none;
+  cursor: pointer;
+}
+
+.project-dialog-close:hover,
+.project-dialog-close:focus-visible {
+  color: var(--accent-color);
+  background-color: var(--hover-color);
+}
+
+/* Stop the page behind the pop-up from scrolling */
+html:has(.project-dialog[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .project-dialog[open] {
+    animation: dialog-in 0.25s ease-out;
+  }
+
+  .project-dialog[open]::backdrop {
+    animation: backdrop-in 0.25s ease-out;
+  }
+}
+
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(1rem) scale(0.98); }
+}
+
+@keyframes backdrop-in {
+  from { opacity: 0; }
+}
+
+
 /* Small screens */
 @media (max-width: 991px) {
 
   header {
-    padding: var(--margin-l);
+    right: 0;
+    padding: var(--margin-l) var(--page-gutter);
   }
+
 
   .nav-menu {
     display: flex;

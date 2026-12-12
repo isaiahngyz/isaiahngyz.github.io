@@ -1,0 +1,30 @@
+# Projects
+# Photos go in assets/images/projects/
+# alt: a short description of the photo, read out by screen readers
+
+- image: robot_dog.jpg
+  alt: Quadruped robot with a gripper arm
+
+- image: go_kart.jpg
+  alt: Electric go-kart
+
+- image: rc_car.jpg
+  alt: Autonomous RC car
+
+- image: custom_keyboard.jpg
+  alt: Custom mechanical keyboard
+
+- image: elec_final_proj.jpg
+  alt: Electroics final project
+
+- image: vex_turning_point.jpg
+  alt: VEX Robotics Turning Point competition robot
+
+- image: 1.jpg
+  alt: Custom mechanical keyboard
+
+- image: 2.jpg
+  alt: Electroics final project
+
+- image: 3.jpg
+  alt: VEX Robotics Turning Point competition robot
