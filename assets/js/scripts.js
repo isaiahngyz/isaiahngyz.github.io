@@ -131,7 +131,6 @@ onReady(() => {
   });
 });
 
-/*
 // JavaScript to dynamically adjust section padding based on header height
 document.addEventListener('DOMContentLoaded', function() {
   const headerHeight = document.querySelector('header').offsetHeight;
@@ -142,4 +141,3 @@ document.addEventListener('DOMContentLoaded', function() {
     section.style.paddingTop = `${headerHeight}px`; // Add extra spacing if needed
   });
 });
-*/
