@@ -330,6 +330,13 @@ document.addEventListener('DOMContentLoaded', function () {
   const firstSection = document.querySelector('section');
 
   if (header && firstSection) {
-    firstSection.style.paddingTop = `${header.offsetHeight}px`;
+    const matchHeaderHeight = () => {
+      firstSection.style.paddingTop = `${header.offsetHeight}px`;
+    };
+    matchHeaderHeight();
+    // Measure again once the fonts have loaded (the header is a few pixels
+    // shorter while the fallback font is showing) and when the window resizes
+    document.fonts.ready.then(matchHeaderHeight);
+    window.addEventListener('resize', matchHeaderHeight);
   }
 });

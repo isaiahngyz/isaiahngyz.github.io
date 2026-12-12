@@ -1,0 +1,142 @@
+/* HEADER: nav bar and hamburger menu */
+
+header {
+  position: fixed;
+  top: 0;
+  right: 0;
+  padding: 0;
+  z-index: 1000;
+  width: fit-content;
+  padding: var(--margin-s) 0;
+  right: calc(max(var(--page-gutter), (100% - var(--content-max)) / 2) - var(--margin-m));
+
+}
+
+.nav-menu {
+  margin: 0;
+  list-style: none;
+  display: flex;
+  height: 100%;
+  border-radius: 0.3125rem;
+  width: fit-content;
+  background-color: var(--primary-color);
+}
+
+.nav-menu a {
+  font-family: "Poppins-Medium";
+  font-size: var(--font-ml);
+  text-shadow: 0.25px 0 0 currentColor;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--secondary-color);
+  padding: var(--margin-s) var(--margin-m);
+  transition: color 0.7s ease;
+}
+
+.nav-menu a:hover,
+.nav-menu a.current {
+  color: var(--accent-color);
+}
+
+/* Hamburger Menu */
+.menu-toggle {
+  z-index: 1001;
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  width: fit-content;
+  height: 2.5rem;
+  gap: 0.3rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  position: relative;
+  background: var(--primary-color);
+  padding: 0.5rem;
+  border-radius: 0.2rem;
+}
+
+.menu-icon {
+  width: 1.5rem;
+  height: 0.2rem;
+  border-radius: 0.2rem;
+  background-color: var(--secondary-color);
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease;
+}
+
+.menu-toggle:hover .menu-icon {
+  background-color: var(--accent-color);
+}
+
+/* X icon for Hamburger menu */
+.menu-toggle.open .menu-icon:nth-child(1) {
+  transform: translateY(0.5rem) rotate(-45deg);
+}
+
+.menu-toggle.open .menu-icon:nth-child(2) {
+  opacity: 0;
+}
+
+.menu-toggle.open .menu-icon:nth-child(3) {
+  transform: translateY(-0.5rem) rotate(45deg);
+}
+
+/* Small screens: nav slides in from the right */
+@media (max-width: 991px) {
+  header {
+    right: 0;
+    padding: var(--margin-l) var(--page-gutter);
+  }
+
+  .nav-menu {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    right: 0;
+    height: 100%;
+    width: 11.25rem;
+    background-color: var(--primary-color);
+    padding-top: 5rem;
+    transition: transform 0.3s ease;
+    transform: translateX(100%);
+    border-radius: 0;
+  }
+
+  .nav-menu li {
+    min-height: 3.125rem;
+  }
+
+  .nav-menu a {
+    display: block;
+    padding: var(--margin-s) var(--margin-xl);
+    color: var(--secondary-color);
+    transition: background-color 0.3s ease;
+  }
+
+  .nav-menu a:hover,
+  .nav-menu a.current {
+    background-color: var(--hover-color);
+    color: var(--accent-color);
+  }
+
+  .nav-menu.show {
+    transform: translateX(0);
+  }
+
+  .menu-toggle {
+    display: flex;
+  }
+}
+
+@media (max-width: 300px) {
+  .nav-menu {
+    width: 100%;
+  }
+
+  .nav-menu a {
+    text-align: center;
+  }
+}

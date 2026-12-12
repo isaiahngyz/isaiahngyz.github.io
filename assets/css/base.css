@@ -1,0 +1,113 @@
+/* BASE: page frame, colours, sizes, reset and rules shared by every section */
+
+:root {
+  /* Limit page width*/
+  --content-max: 95rem;
+  --page-gutter: clamp(1.25rem, 5vw, 6rem);
+
+  /* Colour Variables */
+  --primary-color: #FFFFFF;
+  --secondary-color: #3A4B41;
+  --accent-color: #C08C3B;
+  --hover-color: #e6e6e6;
+  /* For Mobile */
+
+  /* Margin Variables */
+  --margin-xxs: 0.25rem;
+  --margin-xs: 0.5rem;
+  --margin-s: 0.75rem;
+  --margin-m: 1rem;
+  --margin-l: 1.5rem;
+  --margin-xl: 2rem;
+  --margin-xxl: 3rem;
+  --margin-ll: 4rem;
+
+  /* Font Size Variables */
+  --font-xs: 0.75rem;
+  /* 12px */
+  --font-s: 0.875rem;
+  /* 14px */
+  --font-m: 1rem;
+  /* 16px */
+  --font-ml: 1.125rem;
+  /* 18px */
+  --font-l: 1.25rem;
+  /* 20px */
+  --font-xl: 1.5rem;
+  /* 24px */
+  --font-2xl: 1.75rem;
+  /* 28px */
+  --font-3xl: 2rem;
+  /* 32px */
+  --font-4xl: 2.5rem;
+  /* 40px */
+  --font-5xl: 3rem;
+  /* 48px */
+  --font-6xl: 3.5rem;
+  /* 56px */
+  --font-7xl: 4rem;
+  /* 64px */
+  --font-8xl: 5rem;
+  /* 80px */
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins-Medium";
+}
+
+.resize-animation-stopper * {
+  animation: none !important;
+  transition: none !important;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+/* scripts.js animates nav-link scrolling with its own easing.
+   scroll-behavior is the fallback if the script doesn't run. */
+html,
+body {
+  overflow-x: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Large screens: scale every rem-based size with the screen.
+   16px at 1920x1080, growing with whichever of width or height is
+   smaller (so ultrawides don't overflow vertically), capped at 150%. */
+@media (min-width: 1920px) {
+  html {
+    font-size: clamp(100%, min(0.833vw, 1.481vh), 150%);
+  }
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+/* Disable blue highlight on button click */
+button {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+}
+
+/* Disable blue highlight on link click */
+a {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+}
+
+/* SECTION */
+section {
+  padding: var(--margin-xl) var(--page-gutter);
+  min-height: 100vh;
+}
