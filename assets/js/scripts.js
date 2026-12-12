@@ -169,6 +169,152 @@ onReady(() => {
     setActiveLink(hash);
   });
 
+    // PROJECTS: justified photo rows, planned like Google Photos / Flickr.
+  // Instead of filling rows one at a time (which leaves a short last row),
+  // try every way of splitting the photos into rows and pick the one where
+  // every row's height is closest to the target height.
+  const projectGrid = document.querySelector('.projects-grid');
+
+  if (projectGrid) {
+    const projects = [...projectGrid.querySelectorAll('.project')];
+    let layoutFrame = null;
+
+    function ratioOf(project) {
+      const img = project.querySelector('img');
+      return img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1.5;
+    }
+
+    // The target row height, in pixels, from the CSS --row-height value
+    function targetRowHeight() {
+      const probe = document.createElement('div');
+      probe.style.cssText = 'position:absolute;visibility:hidden;height:var(--row-height)';
+      projectGrid.append(probe);
+      const height = probe.offsetHeight;
+      probe.remove();
+      return height || 200;
+    }
+
+    function layoutProjects() {
+      layoutFrame = null;
+      const width = projectGrid.getBoundingClientRect().width;
+      if (!projects.length || !width) return;
+      const gap = parseFloat(getComputedStyle(projectGrid).columnGap) || 0;
+      const target = targetRowHeight();
+
+      const ratios = projects.map(ratioOf);
+      const count = ratios.length;
+
+      // Height a row needs so photos start..end-1 exactly fill the width
+      function rowHeight(start, end) {
+        let sum = 0;
+        for (let i = start; i < end; i++) sum += ratios[i];
+        return (width - gap * (end - start - 1)) / sum;
+      }
+
+      // Cost of stretching a row to fill the width: 0 when its height
+      // matches the target, growing the further it is from the target
+      function stretchCost(start, end) {
+        return Math.log(rowHeight(start, end) / target) ** 2;
+      }
+
+      // The last row can instead stay at the target height, lined up on the
+      // left. Its cost is how much of the width it leaves empty.
+      function shortLastRowCost(start, end) {
+        const gaps = gap * (end - start - 1);
+        const usedWidth = (width - gaps) * (target / rowHeight(start, end)) + gaps;
+        return 4 * (1 - usedWidth / width) ** 2;
+      }
+
+      // Leave the last row short only if filling it would make it more than
+      // 1.5x the target height (when there aren't enough photos to fill it)
+      const MAX_LAST_ROW_STRETCH = 1.5;
+      function keepShort(start, end) {
+        return end === count && rowHeight(start, end) > target * MAX_LAST_ROW_STRETCH;
+      }
+
+      function rowCost(start, end) {
+        return keepShort(start, end) ? shortLastRowCost(start, end) : stretchCost(start, end);
+      }
+
+      // best[i] = lowest total cost of laying out the first i photos
+      const best = new Array(count + 1).fill(Infinity);
+      const breakAt = new Array(count + 1).fill(0);
+      best[0] = 0;
+      for (let end = 1; end <= count; end++) {
+        for (let start = end - 1; start >= 0; start--) {
+          const h = rowHeight(start, end);
+          if (h < target * 0.4 && end - start > 1) break; // row is far too crowded
+          const cost = best[start] + rowCost(start, end);
+          if (cost < best[end]) {
+            best[end] = cost;
+            breakAt[end] = start;
+          }
+        }
+      }
+
+      // Walk back through the chosen breaks to get the rows
+      const rows = [];
+      for (let end = count; end > 0; end = breakAt[end]) rows.unshift([breakAt[end], end]);
+
+      rows.forEach(([start, end]) => {
+        const short = keepShort(start, end);
+        const h = short ? target : rowHeight(start, end);
+        for (let i = start; i < end; i++) {
+          const project = projects[i];
+          // Round widths down a hair so a row never wraps; the row's last
+          // photo then grows to close the sub-pixel gap
+          project.style.width = `${Math.floor(ratios[i] * h * 100) / 100}px`;
+          project.style.height = `${h}px`;
+          project.classList.toggle('row-end', i === end - 1 && !short);
+        }
+      });
+
+      projectGrid.classList.add('is-planned');
+    }
+
+    function scheduleLayout() {
+      if (layoutFrame === null) layoutFrame = requestAnimationFrame(layoutProjects);
+    }
+
+    // Re-plan when each photo's real shape becomes known, and on resize
+    projects.forEach(project => {
+      const img = project.querySelector('img');
+      if (!img.complete) img.addEventListener('load', scheduleLayout, { once: true });
+    });
+    new ResizeObserver(scheduleLayout).observe(projectGrid);
+    scheduleLayout();
+  }
+
+    // PROJECT POP-UP: clicking a photo opens the pop-up.
+  // The pop-up remembers which project was opened in data-project
+  // (0 = first project in projects.yml), ready for filling in later.
+  const projectDialog = document.querySelector('.project-dialog');
+
+  if (projectGrid && projectDialog) {
+    projectGrid.addEventListener('click', (e) => {
+      const project = e.target.closest('.project');
+      if (!project) return;
+      projectDialog.dataset.project = project.dataset.project;
+      projectDialog.showModal();
+    });
+
+    // Close when the X is clicked
+    projectDialog.querySelector('.project-dialog-close').addEventListener('click', () => {
+      projectDialog.close();
+    });
+
+    // Close when the dark area outside the pop-up is clicked
+    projectDialog.addEventListener('click', (e) => {
+      if (e.target === projectDialog) {
+        const box = projectDialog.getBoundingClientRect();
+        const inside = e.clientX >= box.left && e.clientX <= box.right &&
+          e.clientY >= box.top && e.clientY <= box.bottom;
+        if (!inside) projectDialog.close();
+      }
+    });
+    // The Esc key closes it automatically (built into <dialog>)
+  }
+
   // Close the menu if clicking outside the menu
   document.addEventListener('click', (e) => {
     if (!nav.contains(e.target) && navMenu.classList.contains('show') && !menuToggle.contains(e.target)) {

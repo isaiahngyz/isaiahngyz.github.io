@@ -105,13 +105,13 @@
           </li>
           {% endfor %}
         </ul>
-        
+
         <h3>Education</h3>
         <ul class="about-list">
           {% for item in site.data.education %}
           <li class="about-item">
-            <img class="about-logo" src="assets/images/logos/{{ item.logo }}" alt="Organisation Logo" 
-            onerror="this.onerror=null; this.src='assets/images/logos/default_education.svg'; this.classList.add('fallback-logo');" />
+            <img class="about-logo" src="assets/images/logos/{{ item.logo }}" alt="Organisation Logo"
+              onerror="this.onerror=null; this.src='assets/images/logos/default_education.svg'; this.classList.add('fallback-logo');" />
             <p class="about-title">{{ item.title | escape }}</p>
             <p class="about-org">{{ item.org | escape }}</p>
             <p class="about-date">{{ item.date | escape }}</p>
@@ -123,8 +123,24 @@
   </section>
 
   <section id="projects">
-    <h2>Projects</h2>
-    <p>This is the projects section.</p>
+    <div class="projects-header">
+      <h2>Projects</h2>
+    </div>
+
+    <div class="projects-grid">
+      {% for project in site.data.projects %}
+      <button class="project" type="button" data-project="{{ forloop.index0 }}"
+        aria-label="Open details: {{ project.alt | escape }}">
+        <img src="assets/images/projects/{{ project.image }}" alt="{{ project.alt | escape }}" decoding="async" />
+      </button>
+      {% endfor %}
+    </div>
+
+    <!-- Project pop-up. Content will be filled in later. -->
+    <dialog class="project-dialog" aria-label="Project details">
+      <button class="project-dialog-close" type="button" aria-label="Close">&times;</button>
+      <div class="project-dialog-content"></div>
+    </dialog>
   </section>
 
   <section id="contact">
