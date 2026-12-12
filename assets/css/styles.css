@@ -126,6 +126,7 @@ header {
 .nav-menu a {
   font-family: "Poppins-Medium";
   font-size: var(--font-ml);
+  text-shadow: 0.25px 0 0 currentColor;
   text-decoration: none;
   display: flex;
   align-items: center;
@@ -310,8 +311,155 @@ section {
   object-position: center;
 }
 
+/* ABOUT */
+#about {
+  display: flex;
+  align-items: flex-start;
+  padding-top: 6rem;
+  /* clear the fixed nav bar */
+  color: var(--secondary-color);
+}
+
+.about-content {
+  display: grid;
+  /* Left: photo. Right: text. Row 3 is the space for Education/Work later */
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: auto auto 1fr;
+  column-gap: var(--margin-xxl);
+  width: 100%;
+  max-width: 116rem;
+  margin-inline: auto;
+}
+
+/* Photo with a gold block offset behind it */
+.about-photo {
+  grid-column: 1;
+  grid-row: 1 / 4;
+  justify-self: end;
+  /* sit next to the text, towards the centre */
+  align-self: start;
+  position: relative;
+  z-index: 1;
+  /* sit on top of the green band */
+  /* Fixed 4:5 shape. Width is the smallest of: the column, 36rem, or what
+     fits the screen height. Never smaller than 16rem. */
+  aspect-ratio: 4 / 5;
+  --about-photo-inset: clamp(0rem, 8vw - 3rem, 6rem);
+  --about-photo-min-height: 25rem;
+  width: max(var(--about-photo-min-height) * 0.8,
+      min(100% - var(--margin-s) - var(--about-photo-inset), 36rem, (100svh - 9rem) * 0.8));
+  margin-right: var(--margin-s);
+  /* room for the gold offset */
+  box-shadow: var(--margin-s) var(--margin-s) 0 var(--accent-color);
+
+
+}
+
+.about-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.about-heading {
+  grid-column: 2;
+  grid-row: 1;
+  margin-top: var(--margin-m);
+  /* photo top sits just above the heading */
+  margin-bottom: var(--margin-xs);
+  font-family: "Satoshi-Black";
+  font-size: clamp(var(--font-4xl), 3vw, var(--font-5xl));
+}
+
+/* Green band: same row as the intro, stretched to both screen edges */
+.about-band {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin-inline: calc(50% - 50vw);
+  background-color: var(--secondary-color);
+}
+
+.about-intro {
+  grid-column: 2;
+  grid-row: 2;
+  padding: var(--margin-m) var(--margin-xxl) var(--margin-m) 0;
+  font-size: var(--font-ml);
+  line-height: 1.5;
+  text-align: justify;
+  color: var(--primary-color);
+}
+
+/* Education and Work lists */
+.about-details {
+  grid-column: 2;
+  grid-row: 3;
+  padding-top: var(--margin-s);
+}
+
+.about-details h3 {
+  margin: var(--margin-s) 0 var(--margin-xs);
+  font-family: "Satoshi-Bold";
+  font-size: var(--font-xl);
+}
+
+.about-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--margin-m);
+}
+
+/* Input entries in yml file */
+.about-item {
+  --about-logo-size: 2.75rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--about-logo-size) minmax(0, 1fr) auto;
+  grid-template-areas:
+    "logo title date"
+    "logo org   date";
+  column-gap: var(--margin-l);
+  align-items: center;
+}
+
+.about-logo {
+  grid-area: logo;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.about-logo.fallback-logo {
+  width: 2rem;
+  height: 2rem;
+}
+
+.about-title {
+  grid-area: title;
+  font-family: "Poppins-SemiBold";
+  font-size: var(--font-ml);
+  line-height: 1.3;
+}
+
+.about-org {
+  grid-area: org;
+  font-size: var(--font-m);
+  line-height: 1.3;
+}
+
+.about-date {
+  grid-area: date;
+  font-size: var(--font-m);
+  color: var(--accent-color);
+  white-space: nowrap;
+}
+
 /* Small screens */
 @media (max-width: 991px) {
+
   header {
     padding: var(--margin-l);
   }
@@ -361,7 +509,8 @@ section {
     height: auto;
     min-height: 100vh;
     min-height: 100svh;
-    padding-top: 5rem; /* clear the hamburger button */
+    padding-top: 5rem;
+    /* clear the hamburger button */
   }
 
   #home .home-content {
@@ -381,7 +530,8 @@ section {
 
   .stacked-wrapper .image-container {
     order: 1;
-    width: min(100%, 20rem, 40vh); /* shrink on short landscape phones */
+    width: min(100%, 20rem, 40vh);
+    /* shrink on short landscape phones */
     height: auto;
     min-width: 0;
     min-height: 0;
@@ -429,6 +579,53 @@ section {
   .side-bar .vertical-line,
   .side-bar .follow-text {
     display: none;
+  }
+
+  /* ABOUT: single column, photo on top */
+  .about-content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+
+  .about-photo {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+    width: min(100% - var(--margin-s), 20rem);
+    height: auto;
+    aspect-ratio: 4 / 5;
+    margin-bottom: var(--margin-xl);
+  }
+
+  .about-heading {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 0;
+  }
+
+  .about-band,
+  .about-intro {
+    grid-row: 3;
+  }
+
+  .about-intro {
+    grid-column: 1;
+    padding-right: 0;
+    font-size: var(--font-m);
+    text-align: left;
+  }
+
+  .about-details {
+    grid-column: 1;
+    grid-row: 4;
+  }
+
+  .about-item {
+    grid-template-columns: var(--about-logo-size) minmax(0, 1fr);
+    grid-template-areas:
+      "logo title"
+      "logo org"
+      ".    date";
   }
 }
 

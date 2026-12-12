@@ -1,0 +1,18 @@
+# Education entries
+# Each entry starts with "- ". Leave out "logo" if there isn't one.
+# Logos go in assets/images/logos/
+
+- logo: nus.webp
+  title: Bachelor of Engineering (Computer Engineering)
+  org: National University of Singapore
+  date: 2026 - Present
+
+- logo: np.jpg
+  title: Diploma in Engineering Science
+  org: Ngee Ann Polytechnic
+  date: 2021 - 2024
+
+- logo: sst.jpg
+  title: Cambridge ‘O’ Level Certificate
+  org: School of Science and Technology
+  date: 2017 - 2020
