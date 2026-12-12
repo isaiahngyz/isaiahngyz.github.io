@@ -25,22 +25,56 @@ onReady(() => {
   const navMenu = document.querySelector('.nav-menu');
   const nav = document.querySelector('nav');
 
-  // Function to highlight the active link
-  function updateActiveLink() {
-    const currentHash = window.location.hash || '#home';
-    const navLinks = navMenu.querySelectorAll('a');
+  const navLinks = [...navMenu.querySelectorAll('a[href^="#"]')];
 
+  // Highlight the nav link for a section, e.g. setActiveLink('#about')
+  function setActiveLink(hash) {
     navLinks.forEach(link => {
-      if (link.getAttribute('href') === currentHash) {
-        link.classList.add('current');
-      } else {
-        link.classList.remove('current');
-      }
+      link.classList.toggle('current', link.getAttribute('href') === hash);
     });
   }
 
-  // Run the function on page load
-  updateActiveLink();
+  // Highlight the link that matches the address bar (used for Back/Forward)
+  function updateActiveLink() {
+    setActiveLink(window.location.hash || '#home');
+  }
+
+  // Scroll spy: highlight the section you're currently looking at.
+  // A section counts as "current" once its top passes 40% of the way down
+  // the screen. At the very bottom of the page, the last section wins, even
+  // if it's too short to reach that line.
+  const spySections = navLinks
+    .map(link => document.querySelector(link.getAttribute('href')))
+    .filter(Boolean);
+  let spyPaused = false; // true while a nav-link click is animating the scroll
+  let spyFrame = null;
+
+  function currentSection() {
+    const line = window.innerHeight * 0.4;
+    let current = spySections[0];
+    spySections.forEach(section => {
+      if (section.getBoundingClientRect().top <= line) current = section;
+    });
+    const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+    return atBottom ? spySections[spySections.length - 1] : current;
+  }
+
+  function updateFromScroll() {
+    spyFrame = null;
+    if (spyPaused || spySections.length === 0) return;
+    setActiveLink(`#${currentSection().id}`);
+  }
+
+  // Check at most once per frame while scrolling or resizing
+  function scheduleSpy() {
+    if (spyFrame === null) spyFrame = requestAnimationFrame(updateFromScroll);
+  }
+
+  window.addEventListener('scroll', scheduleSpy, { passive: true });
+  window.addEventListener('resize', scheduleSpy);
+
+  // Run on page load
+  updateFromScroll();
 
   // Listen for hash changes
   window.addEventListener('hashchange', updateActiveLink);
@@ -74,6 +108,11 @@ onReady(() => {
       cancelAnimationFrame(scrollFrame);
       scrollFrame = null;
     }
+    // Hand control back to the scroll spy
+    if (spyPaused) {
+      spyPaused = false;
+      scheduleSpy();
+    }
   }
 
   function smoothScrollTo(targetY) {
@@ -93,11 +132,19 @@ onReady(() => {
     const duration = Math.min(1100, Math.max(600, Math.abs(distance) * 0.4));
     const startTime = performance.now();
 
+    // Don't flicker through the sections the animation passes over
+    spyPaused = true;
+
     function step(now) {
       const progress = Math.min((now - startTime) / duration, 1);
       // 'instant' so the CSS smooth-scroll fallback doesn't smooth each frame again
       window.scrollTo({ top: startY + distance * easeInOutCubic(progress), behavior: 'instant' });
-      scrollFrame = progress < 1 ? requestAnimationFrame(step) : null;
+      if (progress < 1) {
+        scrollFrame = requestAnimationFrame(step);
+      } else {
+        scrollFrame = null;
+        spyPaused = false;
+      }
     }
 
     scrollFrame = requestAnimationFrame(step);
@@ -119,7 +166,7 @@ onReady(() => {
     smoothScrollTo(target.getBoundingClientRect().top + window.scrollY);
     // Update the address bar (so links can be shared and Back works) without jumping
     history.pushState(null, '', hash);
-    updateActiveLink();
+    setActiveLink(hash);
   });
 
   // Close the menu if clicking outside the menu
