@@ -126,6 +126,7 @@ header {
 .nav-menu a {
   font-family: "Poppins-Medium";
   font-size: var(--font-ml);
+  text-shadow: 0.25px 0 0 currentColor;
   text-decoration: none;
   display: flex;
   align-items: center;
@@ -314,7 +315,8 @@ section {
 #about {
   display: flex;
   align-items: flex-start;
-  padding-top: 6rem; /* clear the fixed nav bar */
+  padding-top: 6rem;
+  /* clear the fixed nav bar */
   color: var(--secondary-color);
 }
 
@@ -333,11 +335,24 @@ section {
 .about-photo {
   grid-column: 1;
   grid-row: 1 / 4;
+  justify-self: end;
+  /* sit next to the text, towards the centre */
+  align-self: start;
   position: relative;
-  z-index: 1; /* sit on top of the green band */
-  height: min(calc(100vh - 10rem), 45rem);
-  margin-right: var(--margin-s); /* room for the gold offset */
+  z-index: 1;
+  /* sit on top of the green band */
+  /* Fixed 4:5 shape. Width is the smallest of: the column, 36rem, or what
+     fits the screen height. Never smaller than 16rem. */
+  aspect-ratio: 4 / 5;
+  --about-photo-inset: clamp(0rem, 8vw - 3rem, 6rem);
+  --about-photo-min-height: 25rem;
+  width: max(var(--about-photo-min-height) * 0.8,
+      min(100% - var(--margin-s) - var(--about-photo-inset), 36rem, (100svh - 9rem) * 0.8));
+  margin-right: var(--margin-s);
+  /* room for the gold offset */
   box-shadow: var(--margin-s) var(--margin-s) 0 var(--accent-color);
+
+
 }
 
 .about-photo img {
@@ -350,7 +365,8 @@ section {
 .about-heading {
   grid-column: 2;
   grid-row: 1;
-  margin-top: var(--margin-m); /* photo top sits just above the heading */
+  margin-top: var(--margin-m);
+  /* photo top sits just above the heading */
   margin-bottom: var(--margin-xs);
   font-family: "Satoshi-Black";
   font-size: clamp(var(--font-4xl), 3vw, var(--font-5xl));
@@ -391,34 +407,53 @@ section {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--margin-s);
+  gap: var(--margin-m);
 }
 
-/* Logo column is a fixed width, so names line up even when a logo is missing */
+/* Each entry:  [logo]  Title ............ Date
+                        Organisation
+   The logo column keeps its width, so entries without a logo still line up. */
 .about-item {
+  --about-logo-size: 2.75rem;
   display: grid;
-  grid-template-columns: var(--about-logo-size) 1fr;
+  grid-template-columns: var(--about-logo-size) minmax(0, 1fr) auto;
+  grid-template-areas:
+    "logo title date"
+    "logo org   date";
   column-gap: var(--margin-l);
   align-items: center;
-  min-height: var(--about-logo-size);
-  font-size: var(--font-ml);
-  --about-logo-size: 2.5rem;
 }
 
 .about-logo {
+  grid-area: logo;
   width: var(--about-logo-size);
   height: var(--about-logo-size);
   object-fit: contain;
 }
 
-.about-item span {
-  grid-column: 2;
+.about-title {
+  grid-area: title;
+  font-family: "Poppins-SemiBold";
+  font-size: var(--font-ml);
+  line-height: 1.3;
 }
 
+.about-org {
+  grid-area: org;
+  font-size: var(--font-m);
+  line-height: 1.3;
+}
+
+.about-date {
+  grid-area: date;
+  font-size: var(--font-m);
+  color: var(--accent-color);
+  white-space: nowrap;
+}
 
 /* Small screens */
 @media (max-width: 991px) {
-  
+
   header {
     padding: var(--margin-l);
   }
@@ -468,7 +503,8 @@ section {
     height: auto;
     min-height: 100vh;
     min-height: 100svh;
-    padding-top: 5rem; /* clear the hamburger button */
+    padding-top: 5rem;
+    /* clear the hamburger button */
   }
 
   #home .home-content {
@@ -488,7 +524,8 @@ section {
 
   .stacked-wrapper .image-container {
     order: 1;
-    width: min(100%, 20rem, 40vh); /* shrink on short landscape phones */
+    width: min(100%, 20rem, 40vh);
+    /* shrink on short landscape phones */
     height: auto;
     min-width: 0;
     min-height: 0;
@@ -538,7 +575,7 @@ section {
     display: none;
   }
 
-    /* ABOUT: single column, photo on top */
+  /* ABOUT: single column, photo on top */
   .about-content {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
