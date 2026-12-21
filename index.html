@@ -144,10 +144,6 @@
           <img src="assets/images/projects/{{ project.image }}" alt="{{ project.alt | escape }}" decoding="async" />
           <span class="project-caption">
             <span class="project-title">{{ project.title | default: project.alt | escape }}</span>
-            <span class="project-cta">
-              View project
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-            </span>
           </span>
         </button>
         {% endfor %}
