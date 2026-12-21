@@ -76,6 +76,19 @@ onReady(() => {
   // Run on page load
   updateFromScroll();
 
+  // NAV BAR: add the "scrolled" class as soon as the page is scrolled down
+  // so the CSS can make the nav stand out more
+  const header = document.querySelector('header');
+  const SCROLL_START = 1; // pixels scrolled before the nav changes
+
+  function updateHeader() {
+    header.classList.toggle('scrolled', window.scrollY > SCROLL_START);
+  }
+
+  window.addEventListener('scroll', updateHeader, { passive: true });
+  window.addEventListener('resize', updateHeader);
+  updateHeader();
+
   // Listen for hash changes
   window.addEventListener('hashchange', updateActiveLink);
 

@@ -19,6 +19,12 @@ header {
   border-radius: 0.3125rem;
   width: fit-content;
   background-color: var(--primary-color);
+  transition: box-shadow 0.3s ease;
+}
+
+header.scrolled .nav-menu,
+header.scrolled .menu-toggle {
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.18);
 }
 
 .nav-menu a {
@@ -125,12 +131,16 @@ header {
     transform: translateX(0);
   }
 
+  header.scrolled .nav-menu:not(.show) {
+    box-shadow: none;
+  }
+
   .menu-toggle {
     display: flex;
   }
 }
 
-@media (max-width: 300px) {
+@media (max-width: 400px) {
   .nav-menu {
     width: 100%;
   }
