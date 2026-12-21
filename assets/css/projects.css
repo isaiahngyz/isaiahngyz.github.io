@@ -1,10 +1,9 @@
-/* PROJECTS: justified photo rows and the project pop-up */
+/* PROJECTS: looping photo strip with project pop-up */
 
 #projects {
-  padding-top: 4rem; /* start the green band just below the nav bar */
+  padding-top: 4rem;
 }
 
-/* Green band, stretched to both screen edges */
 .projects-header {
   margin-inline: calc(50% - 50vw);
   margin-bottom: var(--margin-l);
@@ -12,39 +11,70 @@
 }
 
 .projects-header h2 {
-  /* Line the heading up with the left edge of the photo grid */
-    padding: var(--margin-s) max(var(--page-gutter), calc((100% - var(--content-max)) / 2));
+  padding: var(--margin-s) max(var(--page-gutter), calc((100% - var(--content-max)) / 2));
   font-family: "Satoshi-Black";
   font-size: clamp(var(--font-4xl), 3vw, var(--font-5xl));
   color: var(--primary-color);
 }
 
-/* Justified photo rows. scripts.js plans the rows so every row (including
-   the last) fills the width, and sets each photo's size. The rules below
-   are the fallback layout used before/without JavaScript. */
-.projects-grid {
-  --row-height: clamp(7.5rem, 18vw, 16rem); /* target height of each row */
+/* PHOTO STRIP: two rows of photos sliding sideways in a loop, */
+.projects-strip {
+  --strip-height: clamp(18rem, 32vw, 38rem);
   --gap: var(--margin-s);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--gap);
-  max-width: var(--content-max);
-  margin-inline: auto;
+  --fade-width: 8%;
+  position: relative;
+  margin-inline: calc(50% - 50vw);
+  user-select: none;
 }
 
-/* Fallback only: keeps the last row from stretching */
-.projects-grid::after {
+/* Faded edges */
+.projects-strip::before,
+.projects-strip::after {
   content: "";
-  flex: 999999 1 0;
-  margin-left: calc(-1 * var(--gap));
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: var(--fade-width);
+}
+
+.projects-strip::before {
+  left: 0;
+  background: linear-gradient(to right, color-mix(in srgb, var(--secondary-color) 85%, transparent), transparent);
+}
+
+.projects-strip::after {
+  right: 0;
+  background: linear-gradient(to left, color-mix(in srgb, var(--secondary-color) 85%, transparent), transparent);
+}
+
+/* Scrolling */
+.projects-track {
+  display: flex;
+  gap: var(--gap);
+  height: var(--strip-height);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.projects-track::-webkit-scrollbar {
+  display: none;
+}
+
+.project-column {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.project-column .project {
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 .project {
-  --ratio: 1.5;
-  flex: calc(var(--ratio) * 100) 1 min(calc(var(--ratio) * var(--row-height)), 100%);
-  aspect-ratio: var(--ratio);
-  min-width: 0;
   overflow: hidden;
 }
 
@@ -54,24 +84,181 @@
   object-fit: cover;
 }
 
-/* Once scripts.js has planned the rows, it sets each photo's size */
-.projects-grid.is-planned::after {
-  display: none;
-}
-
-.projects-grid.is-planned .project {
+/* Without JavaScript: one row of photos you can scroll sideways */
+.projects-track > .project {
   flex: none;
-  aspect-ratio: auto;
+  height: 100%;
 }
 
-/* The last photo in each row absorbs any sub-pixel rounding,
-   so every row ends exactly at the right edge */
-.projects-grid.is-planned .project.row-end {
-  flex-grow: 1;
+.projects-track > .project img {
+  width: auto;
 }
 
-/* Each photo is a button, so it can be clicked or opened with the keyboard.
-   Clear the browser's default button styling. */
+/* Arrow buttons to navigate the photo strip */
+.strip-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: none;
+  border-radius: 50%;
+  color: var(--secondary-color);
+  background-color: var(--primary-color);
+  box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 0.25);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+.strip-arrow-prev {
+  left: calc(var(--page-gutter) / 2);
+}
+
+.strip-arrow-next {
+  right: calc(var(--page-gutter) / 2);
+}
+
+.strip-arrow svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.projects-strip:hover .strip-arrow,
+.strip-arrow:focus-visible {
+  opacity: 1;
+}
+
+.strip-arrow:hover,
+.strip-arrow:focus-visible {
+  color: var(--accent-color);
+}
+
+/* Touch screens no hover, use swipe instead */
+@media (hover: none) {
+  .strip-arrow {
+    display: none;
+  }
+}
+
+/* Project title on each photo */
+.project {
+  position: relative;
+  text-align: left;
+}
+
+.project-title {
+  position: absolute;
+  inset: auto 0 0 0; /* along the bottom edge */
+  display: block;
+  padding: var(--margin-xl) var(--margin-s) var(--margin-s);
+  font-family: "Satoshi-Bold";
+  font-size: clamp(var(--font-xl), 1rem + 0.4vw, var(--font-l));
+  line-height: 1.2;
+  color: var(--primary-color);
+  background: linear-gradient(to top, rgb(0 0 0 / 0.9), transparent);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.project:focus-visible .project-title {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .project:hover .project-title {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .project-title {
+    opacity: 1;
+  }
+}
+
+/* Phones projects layout*/
+@media (max-width: 767px) {
+  .projects-strip {
+    margin-inline: 0;
+  }
+
+  .projects-strip::before,
+  .projects-strip::after,
+  .strip-arrow {
+    display: none;
+  }
+
+  .projects-track {
+    display: flex;
+    flex-direction: column;
+    gap: var(--margin-l);
+    height: auto;
+    overflow: visible;
+  }
+
+  .project-column {
+    align-items: center;
+    gap: var(--margin-l);
+  }
+
+  /* Cards */
+  .project-column .project,
+  .projects-track > .project {
+    flex: none;
+    display: block;
+    width: 100%;
+    max-width: 26rem;
+    height: auto;
+    padding: 0;
+    overflow: hidden;
+    color: var(--primary-color);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.15);
+  }
+
+  .project img,
+  .projects-track > .project img {
+    width: 100%;
+    height: auto;
+  }
+
+  .project::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.75), transparent 50%);
+  }
+
+  /* Title text */
+  .project-title {
+    z-index: 1;
+    padding: var(--margin-l);
+    font-size: var(--font-xl);
+    background: none;
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .project {
+      transition: transform 0.15s ease;
+    }
+
+    .project:active {
+      transform: scale(0.98);
+    }
+  }
+}
+
+/* Each photo as a button */
 .project {
   display: block;
   padding: 0;
@@ -80,14 +267,12 @@
   cursor: pointer;
 }
 
-/* Keyboard focus ring, drawn inside the photo so it isn't clipped */
 .project:focus-visible {
   outline: 3px solid var(--accent-color);
   outline-offset: -3px;
 }
 
-/* Slight zoom on hover (mouse) or keyboard focus. The photo's box stays the
-   same size and overflow: hidden crops the zoomed edges. */
+/* Slight zoom on hover */
 @media (prefers-reduced-motion: no-preference) {
   .project img {
     transition: transform 0.4s ease;
@@ -155,7 +340,7 @@ html:has(.project-dialog[open]) {
 .project-detail-image {
   width: 100%;
   max-height: 55vh;
-  object-fit: contain; /* show the whole photo, never cropped */
+  object-fit: contain;
   border-radius: 0.25rem;
   background-color: var(--hover-color);
 }
