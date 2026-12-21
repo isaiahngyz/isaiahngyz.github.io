@@ -8,8 +8,7 @@ header {
   z-index: 1000;
   width: fit-content;
   padding: var(--margin-s) 0;
-  right: calc(max(var(--page-gutter), (100% - var(--content-max)) / 2) - var(--margin-m));
-
+  right: calc(max(var(--page-gutter), (100% - var(--content-max)) / 2) + var(--margin-l));
 }
 
 .nav-menu {
@@ -87,7 +86,7 @@ header {
 @media (max-width: 991px) {
   header {
     right: 0;
-    padding: var(--margin-l) var(--page-gutter);
+    padding: var(--margin-l) calc(var(--page-gutter) + 1rem);
   }
 
   .nav-menu {
