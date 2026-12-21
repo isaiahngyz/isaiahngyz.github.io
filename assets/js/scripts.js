@@ -182,82 +182,81 @@ onReady(() => {
     setActiveLink(hash);
   });
 
-    // PROJECTS: justified photo rows, planned like Google Photos / Flickr.
-  // Instead of filling rows one at a time (which leaves a short last row),
-  // try every way of splitting the photos into rows and pick the one where
-  // every row's height is closest to the target height.
-  const projectGrid = document.querySelector('.projects-grid');
+  // PROJECTS
+  // Visitors can move it with the arrow buttons, scroll it sideways
+  // (trackpad, Shift + mouse wheel, swipe) or drag it with the mouse.
+  const projectStrip = document.querySelector('.projects-strip');
 
-  if (projectGrid) {
-    const projects = [...projectGrid.querySelectorAll('.project')];
-    let layoutFrame = null;
+  if (projectStrip) {
+    const track = projectStrip.querySelector('.projects-track');
+    const originals = [...track.querySelectorAll('.project')];
+    const count = originals.length;
+    const phoneLayout = window.matchMedia('(max-width: 767px)'); // keep in step with projects.css
+    const AUTO_SCROLL = true; // set to false to stop the strip moving on its own
+    const SECONDS_PER_LOOP = 50; // time for every project to pass by once
+    const RESUME_AFTER_MS = 3000; // after a swipe or scroll by hand, wait this long before moving again
+    const ARROW_MS = 600; // how long an arrow-button slide takes
+    const ARROW_STEP = 0.8; // how far one arrow click slides, as a share of the strip's width
+    const TARGET_WIDTH = 0.7; // ideal column width, as a share of the strip's height
+    const MAX_PER_COLUMN = 2; // most photos stacked in one column
 
-    function ratioOf(project) {
-      const img = project.querySelector('img');
+    // The loop repeats a "set": one copy of every photo. The middle set holds
+    // the real photos; the sets either side are copies.
+    const sets = [];
+    let columnCount = 0; // columns in one set
+    let planKey = ''; // the current column plan, to spot when it changes
+    let setWidth = 0; // width of one set in pixels (0 when there's no loop)
+    let pos = 0; // how far the strip is scrolled, in pixels
+    let shownAt = 0; // the scroll position we last set ourselves
+    let glide = null; // the arrow-button slide in progress, if any
+
+    function ratioOf(index) {
+      const img = originals[index].querySelector('img');
       return img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1.5;
     }
 
-    // The target row height, in pixels, from the CSS --row-height value
-    function targetRowHeight() {
-      const probe = document.createElement('div');
-      probe.style.cssText = 'position:absolute;visibility:hidden;height:var(--row-height)';
-      projectGrid.append(probe);
-      const height = probe.offsetHeight;
-      probe.remove();
-      return height || 200;
+    // A copy of a photo for the loop. It can still be clicked, but the
+    // keyboard and screen readers skip it, so each project is only met once.
+    function copyOf(index) {
+      const copy = originals[index].cloneNode(true);
+      copy.tabIndex = -1;
+      copy.setAttribute('aria-hidden', 'true');
+      return copy;
     }
 
-    function layoutProjects() {
-      layoutFrame = null;
-      const width = projectGrid.getBoundingClientRect().width;
-      if (!projects.length || !width) return;
-      const gap = parseFloat(getComputedStyle(projectGrid).columnGap) || 0;
-      const target = targetRowHeight();
+    function addSet(useOriginals) {
+      sets.push(originals.map((photo, i) => (useOriginals ? photo : copyOf(i))));
+    }
 
-      const ratios = projects.map(ratioOf);
-      const count = ratios.length;
+    function makeColumn(photos) {
+      const column = document.createElement('div');
+      column.className = 'project-column';
+      column.append(...photos);
+      return column;
+    }
 
-      // Height a row needs so photos start..end-1 exactly fill the width
-      function rowHeight(start, end) {
-        let sum = 0;
-        for (let i = start; i < end; i++) sum += ratios[i];
-        return (width - gap * (end - start - 1)) / sum;
+    // Decide which photos share a column. Try every way of splitting the
+    // list into columns of 1 to MAX_PER_COLUMN photos, and pick the one where
+    // every column's width is closest to the target width.
+    function planColumns(height, gap) {
+      const ratios = originals.map((photo, i) => ratioOf(i));
+      const target = height * TARGET_WIDTH;
+
+      // Width a column needs so photos start..end-1 exactly fill the height
+      function columnWidth(start, end) {
+        let total = 0;
+        for (let i = start; i < end; i++) total += 1 / ratios[i];
+        return (height - gap * (end - start - 1)) / total;
       }
 
-      // Cost of stretching a row to fill the width: 0 when its height
-      // matches the target, growing the further it is from the target
-      function stretchCost(start, end) {
-        return Math.log(rowHeight(start, end) / target) ** 2;
-      }
-
-      // The last row can instead stay at the target height, lined up on the
-      // left. Its cost is how much of the width it leaves empty.
-      function shortLastRowCost(start, end) {
-        const gaps = gap * (end - start - 1);
-        const usedWidth = (width - gaps) * (target / rowHeight(start, end)) + gaps;
-        return 4 * (1 - usedWidth / width) ** 2;
-      }
-
-      // Leave the last row short only if filling it would make it more than
-      // 1.5x the target height (when there aren't enough photos to fill it)
-      const MAX_LAST_ROW_STRETCH = 1.5;
-      function keepShort(start, end) {
-        return end === count && rowHeight(start, end) > target * MAX_LAST_ROW_STRETCH;
-      }
-
-      function rowCost(start, end) {
-        return keepShort(start, end) ? shortLastRowCost(start, end) : stretchCost(start, end);
-      }
-
-      // best[i] = lowest total cost of laying out the first i photos
+      // best[i] = lowest total cost of placing the first i photos
       const best = new Array(count + 1).fill(Infinity);
       const breakAt = new Array(count + 1).fill(0);
       best[0] = 0;
       for (let end = 1; end <= count; end++) {
-        for (let start = end - 1; start >= 0; start--) {
-          const h = rowHeight(start, end);
-          if (h < target * 0.4 && end - start > 1) break; // row is far too crowded
-          const cost = best[start] + rowCost(start, end);
+        for (let start = Math.max(0, end - MAX_PER_COLUMN); start < end; start++) {
+          // 0 when the column is exactly the target width, growing the further off it is
+          const cost = best[start] + Math.log(columnWidth(start, end) / target) ** 2;
           if (cost < best[end]) {
             best[end] = cost;
             breakAt[end] = start;
@@ -265,47 +264,214 @@ onReady(() => {
         }
       }
 
-      // Walk back through the chosen breaks to get the rows
-      const rows = [];
-      for (let end = count; end > 0; end = breakAt[end]) rows.unshift([breakAt[end], end]);
+      // Walk back through the chosen breaks to get the columns
+      const columns = [];
+      for (let end = count; end > 0; end = breakAt[end]) {
+        columns.unshift({ start: breakAt[end], end, width: columnWidth(breakAt[end], end) });
+      }
+      return columns;
+    }
 
-      rows.forEach(([start, end]) => {
-        const short = keepShort(start, end);
-        const h = short ? target : rowHeight(start, end);
-        for (let i = start; i < end; i++) {
-          const project = projects[i];
-          // Round widths down a hair so a row never wraps; the row's last
-          // photo then grows to close the sub-pixel gap
-          project.style.width = `${Math.floor(ratios[i] * h * 100) / 100}px`;
-          project.style.height = `${h}px`;
-          project.classList.toggle('row-end', i === end - 1 && !short);
-        }
+    // Keep the view inside the second set: if it drifts out, jump back or
+    // forward by exactly one set. The sets look identical, so you can't see it.
+    function showPosition() {
+      if (!setWidth) return;
+      pos = setWidth + (((pos - setWidth) % setWidth) + setWidth) % setWidth;
+      track.scrollLeft = pos;
+      shownAt = track.scrollLeft;
+    }
+
+    // BIG SCREENS: plan the columns, build them if the plan changed, size
+    // them, then measure one set.
+    function layoutStrip() {
+      const height = track.clientHeight;
+      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+      const columns = planColumns(height, gap);
+
+      const key = columns.map(c => c.end).join(',');
+      if (key !== planKey || track.children.length !== columns.length * sets.length) {
+        planKey = key;
+        columnCount = columns.length;
+        track.replaceChildren(...sets.flatMap(set =>
+          columns.map(({ start, end }) => makeColumn(set.slice(start, end)))));
+      }
+
+      [...track.children].forEach((column, n) => {
+        column.style.width = `${columns[n % columnCount].width}px`;
+        // Share out the height so each photo keeps its own shape
+        // (a photo's height is its width divided by its ratio)
+        [...column.children].forEach(photo => {
+          photo.style.flexGrow = 1 / ratioOf(photo.dataset.project);
+        });
       });
 
-      projectGrid.classList.add('is-planned');
+      const oldWidth = setWidth;
+      setWidth = track.children[columnCount].offsetLeft - track.children[0].offsetLeft;
+
+      // Safety check: if the strip has no proper size (for example its CSS
+      // hasn't loaded), stop here instead of adding copies forever
+      if (setWidth < 50) {
+        setWidth = 0;
+        return;
+      }
+
+      // There must be enough copies to fill the screen on both sides of the
+      // second set. Add more if the screen is very wide (10 sets at most).
+      if (sets.length < Math.min(2 + Math.ceil(track.clientWidth / setWidth), 10)) {
+        addSet(false);
+        layoutStrip();
+        return;
+      }
+
+      // Stay on the same photos after a resize
+      pos = oldWidth ? pos * (setWidth / oldWidth) : setWidth;
+      showPosition();
     }
 
-    function scheduleLayout() {
-      if (layoutFrame === null) layoutFrame = requestAnimationFrame(layoutProjects);
+    // PHONES: one column without loop.
+    function layoutGrid() {
+      originals.forEach(photo => { photo.style.flexGrow = ''; });
+      if (planKey !== 'phone') {
+        planKey = 'phone';
+        track.replaceChildren(makeColumn(originals));
+      }
+      setWidth = 0; // nothing to loop, so nothing moves
+    }
+    function layoutProjects() {
+      if (phoneLayout.matches) layoutGrid();
+      else layoutStrip();
     }
 
-    // Re-plan when each photo's real shape becomes known, and on resize
-    projects.forEach(project => {
-      const img = project.querySelector('img');
-      if (!img.complete) img.addEventListener('load', scheduleLayout, { once: true });
-    });
-    new ResizeObserver(scheduleLayout).observe(projectGrid);
-    scheduleLayout();
+    // First set: copies. Second set: the real photos (so the keyboard tabs
+    // through those). Third set: copies.
+    if (count > 0) {
+      addSet(false);
+      addSet(true);
+      addSet(false);
+      layoutProjects();
+
+      let layoutFrame = null;
+      const scheduleLayout = () => {
+        if (layoutFrame === null) {
+          layoutFrame = requestAnimationFrame(() => {
+            layoutFrame = null;
+            layoutProjects();
+          });
+        }
+      };
+      // Re-plan when each photo's real shape becomes known, on resize, and
+      // when the screen crosses between the phone and big-screen layouts
+      originals.forEach(project => {
+        const img = project.querySelector('img');
+        if (!img.complete) img.addEventListener('load', scheduleLayout, { once: true });
+      });
+      new ResizeObserver(scheduleLayout).observe(track);
+      phoneLayout.addEventListener('change', scheduleLayout);
+
+      // Arrow buttons: slide smoothly by most of the strip's width.
+      // Clicking again mid-slide adds another step on top.
+      function slideBy(direction) {
+        const distance = direction * track.clientWidth * ARROW_STEP;
+        const target = glide ? glide.from + glide.distance + distance : pos + distance;
+        glide = { from: pos, distance: target - pos, start: performance.now() };
+      }
+      projectStrip.querySelector('.strip-arrow-prev').addEventListener('click', () => slideBy(-1));
+      projectStrip.querySelector('.strip-arrow-next').addEventListener('click', () => slideBy(1));
+
+      // Scrolling by hand (trackpad, Shift + wheel, swipe)
+      let lastManual = -Infinity; // when the visitor last moved the strip themselves
+      track.addEventListener('scroll', () => {
+        if (Math.abs(track.scrollLeft - shownAt) < 1) return; // our own movement
+        glide = null;
+        lastManual = performance.now();
+        pos = track.scrollLeft;
+        showPosition();
+      }, { passive: true });
+
+      // Dragging with the mouse
+      let drag = null;
+      let dragged = false;
+      projectStrip.addEventListener('pointerdown', (e) => {
+        dragged = false; // a new press, so forget any earlier drag
+        if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('.strip-arrow')) return;
+        glide = null;
+        drag = { startX: e.clientX, startPos: pos };
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const moved = e.clientX - drag.startX;
+        if (Math.abs(moved) > 5) dragged = true; // a tiny wobble still counts as a click
+        if (dragged) {
+          pos = drag.startPos - moved;
+          showPosition();
+        }
+      });
+      window.addEventListener('pointerup', () => { drag = null; });
+      // A drag shouldn't also open the pop-up when the mouse is let go
+      projectStrip.addEventListener('click', (e) => {
+        if (dragged) e.stopPropagation();
+      }, true);
+      // Stop the browser dragging the photo itself
+      track.addEventListener('dragstart', (e) => e.preventDefault());
+      // Clicking a copy shouldn't give it keyboard focus. Copies are hidden
+      // from screen readers, and a hidden element mustn't have focus.
+      track.addEventListener('mousedown', (e) => {
+        if (e.target.closest('[aria-hidden="true"]')) e.preventDefault();
+      });
+
+      // Projects strip auto-scrolls unless the visitor is interacting with it
+      const dialog = document.querySelector('.project-dialog');
+      let hovered = false;
+      let touching = false;
+      let focused = false;
+      let onScreen = true;
+
+      projectStrip.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hovered = true; });
+      projectStrip.addEventListener('pointerleave', () => { hovered = false; });
+      projectStrip.addEventListener('touchstart', () => { touching = true; }, { passive: true });
+      ['touchend', 'touchcancel'].forEach(eventName => {
+        projectStrip.addEventListener(eventName, () => {
+          touching = false;
+          lastManual = performance.now();
+        });
+      });
+      projectStrip.addEventListener('focusin', (e) => { focused = e.target.matches(':focus-visible'); });
+      projectStrip.addEventListener('focusout', () => { focused = false; });
+      new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; }).observe(projectStrip);
+
+      function shouldMove() {
+        return AUTO_SCROLL && !reduceMotion.matches && !hovered && !touching && !focused && onScreen &&
+          !(dialog && dialog.open) && performance.now() - lastManual > RESUME_AFTER_MS;
+      }
+
+      let lastTime = null;
+      function step(now) {
+        if (glide) {
+          // Arrow-button slide (instant if the visitor prefers less motion)
+          const progress = reduceMotion.matches ? 1 : Math.min((now - glide.start) / ARROW_MS, 1);
+          pos = glide.from + glide.distance * easeInOutCubic(progress);
+          showPosition();
+          if (progress === 1) glide = null;
+        } else if (lastTime !== null && shouldMove()) {
+          const seconds = Math.min(now - lastTime, 100) / 1000; // skip long gaps, e.g. after switching tabs
+          pos += (setWidth / SECONDS_PER_LOOP) * seconds;
+          showPosition();
+        }
+        lastTime = now;
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
   }
 
   // PROJECT POP-UP: clicking a photo copies that project's <template>
   // (written by Jekyll from projects.yml) into the pop-up and opens it.
   const projectDialog = document.querySelector('.project-dialog');
 
-  if (projectGrid && projectDialog) {
+  if (projectStrip  && projectDialog) {
     const dialogContent = projectDialog.querySelector('.project-dialog-content');
 
-    projectGrid.addEventListener('click', (e) => {
+    projectStrip.addEventListener('click', (e) => {
       const project = e.target.closest('.project');
       if (!project) return;
 

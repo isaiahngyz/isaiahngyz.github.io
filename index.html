@@ -136,16 +136,29 @@
       <h2>Projects</h2>
     </div>
 
-    <div class="projects-grid">
-      {% for project in site.data.projects %}
-      <button class="project" type="button" data-project="{{ forloop.index0 }}"
-        aria-label="Open details: {{ project.title | default: project.alt | escape }}">
-        <img src="assets/images/projects/{{ project.image }}" alt="{{ project.alt | escape }}" decoding="async" />
+    <div class="projects-strip">
+      <div class="projects-track">
+        {% for project in site.data.projects %}
+        <button class="project" type="button" data-project="{{ forloop.index0 }}"
+          aria-label="Open details: {{ project.title | default: project.alt | escape }}">
+          <img src="assets/images/projects/{{ project.image }}" alt="{{ project.alt | escape }}" decoding="async" />
+          <span class="project-title">{{ project.title | default: project.alt | escape }}</span>
+        </button>
+        {% endfor %}
+      </div>
+
+      <button class="strip-arrow strip-arrow-prev" type="button" aria-label="Previous projects">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7" />
+        </svg>
       </button>
-      {% endfor %}
+      <button class="strip-arrow strip-arrow-next" type="button" aria-label="Next projects">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
     </div>
 
-    <!-- Pop-up content for each project, hidden until its photo is clicked -->
     {% for project in site.data.projects %}
     <template class="project-details" data-project="{{ forloop.index0 }}">
       <img class="project-detail-image" src="assets/images/projects/{{ project.image }}"
