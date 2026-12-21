@@ -25,10 +25,18 @@
   <link rel="stylesheet" href="assets/css/home.css" />
   <link rel="stylesheet" href="assets/css/about.css" />
   <link rel="stylesheet" href="assets/css/projects.css" />
+
+  <script>
+    document.documentElement.classList.add('js-reveal');
+    setTimeout(() => {
+      if (!window.revealReady) document.documentElement.classList.remove('js-reveal');
+    }, 3000);
+  </script>
+
 </head>
 
 <body>
-  <header>
+  <header data-reveal="down" data-reveal-delay="150">
     <button class="menu-toggle" aria-label="Toggle Menu">
       <span class="menu-icon"></span>
       <span class="menu-icon"></span>
@@ -46,7 +54,7 @@
 
   <section id="home">
     <div class="home-content">
-      <div class="side-bar">
+      <div class="side-bar" data-reveal="left" data-reveal-delay="150">
         <a class="svg-button" href="https://github.com/isaiahngyz" target="_blank" rel="noopener noreferrer"
           aria-label="GitHub">
           <svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" width="30"
@@ -71,7 +79,7 @@
       </div>
       <div class="stacked-wrapper">
         <div class="text-content">
-          <div>
+          <div data-reveal="up" data-reveal-delay="150">
             <h1>Isaiah Ng</h1>
             <h2>NUS | Computer Engineering</h2>
             <p>
@@ -80,16 +88,16 @@
             </p>
           </div>
         </div>
-        <div class="image-container">
+        <div class="image-container" data-reveal="right" data-reveal-delay="150">
           <img src="assets/images/me.jpg" alt="Profile Image" />
         </div>
       </div>
     </div>
   </section>
 
-  <section id="about">
+  <section id="about" data-reveal="up" data-reveal-delay="150">
     <div class="about-content">
-      <div class="about-photo">
+      <div class="about-photo" data-reveal="left" data-reveal-delay="200">
         <img src="assets/images/about_me_2.jpg" alt="About Me Image" loading="lazy" />
       </div>
       <h2 class="about-heading">About Me</h2>
@@ -132,7 +140,7 @@
   </section>
 
   <section id="projects">
-    <div class="projects-header">
+    <div class="projects-header" data-reveal="left" data-reveal-delay="150">
       <h2>Projects</h2>
     </div>
 
