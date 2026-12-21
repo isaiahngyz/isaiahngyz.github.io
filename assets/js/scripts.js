@@ -188,6 +188,10 @@ onReady(() => {
   const projectStrip = document.querySelector('.projects-strip');
 
   if (projectStrip) {
+    // The buttons start disabled in the HTML, so they do nothing if this
+    // script doesn't run. Switch them on now.
+    projectStrip.querySelectorAll('button:disabled').forEach(button => { button.disabled = false; });
+
     const track = projectStrip.querySelector('.projects-track');
     const originals = [...track.querySelectorAll('.project')];
     const count = originals.length;
@@ -284,8 +288,11 @@ onReady(() => {
     // BIG SCREENS: plan the columns, build them if the plan changed, size
     // them, then measure one set.
     function layoutStrip() {
-      const height = track.clientHeight;
-      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+      // The photos fill the track's height minus its top and bottom padding
+      // (the padding leaves room for the hover shadow)
+      const style = getComputedStyle(track);
+      const height = track.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      const gap = parseFloat(style.columnGap) || 0;
       const columns = planColumns(height, gap);
 
       const key = columns.map(c => c.end).join(',');

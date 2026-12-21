@@ -139,20 +139,26 @@
     <div class="projects-strip">
       <div class="projects-track">
         {% for project in site.data.projects %}
-        <button class="project" type="button" data-project="{{ forloop.index0 }}"
+        <button class="project" type="button" data-project="{{ forloop.index0 }}" disabled
           aria-label="Open details: {{ project.title | default: project.alt | escape }}">
           <img src="assets/images/projects/{{ project.image }}" alt="{{ project.alt | escape }}" decoding="async" />
-          <span class="project-title">{{ project.title | default: project.alt | escape }}</span>
+          <span class="project-caption">
+            <span class="project-title">{{ project.title | default: project.alt | escape }}</span>
+            <span class="project-cta">
+              View project
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </span>
+          </span>
         </button>
         {% endfor %}
       </div>
 
-      <button class="strip-arrow strip-arrow-prev" type="button" aria-label="Previous projects">
+      <button class="strip-arrow strip-arrow-prev" type="button" aria-label="Previous projects" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M15 5l-7 7 7 7" />
         </svg>
       </button>
-      <button class="strip-arrow strip-arrow-next" type="button" aria-label="Next projects">
+      <button class="strip-arrow strip-arrow-next" type="button" aria-label="Next projects" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M9 5l7 7-7 7" />
         </svg>
