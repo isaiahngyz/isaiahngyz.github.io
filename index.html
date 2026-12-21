@@ -139,13 +139,26 @@
     <div class="projects-grid">
       {% for project in site.data.projects %}
       <button class="project" type="button" data-project="{{ forloop.index0 }}"
-        aria-label="Open details: {{ project.alt | escape }}">
+        aria-label="Open details: {{ project.title | default: project.alt | escape }}">
         <img src="assets/images/projects/{{ project.image }}" alt="{{ project.alt | escape }}" decoding="async" />
       </button>
       {% endfor %}
     </div>
 
-    <!-- Project pop-up. Content will be filled in later. -->
+    <!-- Pop-up content for each project, hidden until its photo is clicked -->
+    {% for project in site.data.projects %}
+    <template class="project-details" data-project="{{ forloop.index0 }}">
+      <img class="project-detail-image" src="assets/images/projects/{{ project.image }}"
+        alt="{{ project.alt | escape }}" />
+      <h3 class="project-detail-title">{{ project.title | default: project.alt | escape }}</h3>
+      {% for section in project.sections %}
+      <h4 class="project-detail-heading">{{ section.heading | escape }}</h4>
+      <div class="project-detail-text">{{ section.text | markdownify }}</div>
+      {% endfor %}
+    </template>
+    {% endfor %}
+
+    <!-- Project pop-up -->
     <dialog class="project-dialog" aria-label="Project details">
       <button class="project-dialog-close" type="button" aria-label="Close">&times;</button>
       <div class="project-dialog-content"></div>

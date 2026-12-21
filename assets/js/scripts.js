@@ -285,17 +285,28 @@ onReady(() => {
     scheduleLayout();
   }
 
-    // PROJECT POP-UP: clicking a photo opens the pop-up.
-  // The pop-up remembers which project was opened in data-project
-  // (0 = first project in projects.yml), ready for filling in later.
+  // PROJECT POP-UP: clicking a photo copies that project's <template>
+  // (written by Jekyll from projects.yml) into the pop-up and opens it.
   const projectDialog = document.querySelector('.project-dialog');
 
   if (projectGrid && projectDialog) {
+    const dialogContent = projectDialog.querySelector('.project-dialog-content');
+
     projectGrid.addEventListener('click', (e) => {
       const project = e.target.closest('.project');
       if (!project) return;
+
+      const details = document.querySelector(`.project-details[data-project="${project.dataset.project}"]`);
+      if (details) {
+        dialogContent.replaceChildren(details.content.cloneNode(true));
+        // Screen readers announce the pop-up by the project's title
+        const title = dialogContent.querySelector('.project-detail-title');
+        projectDialog.setAttribute('aria-label', title ? title.textContent : 'Project details');
+      }
+
       projectDialog.dataset.project = project.dataset.project;
       projectDialog.showModal();
+      projectDialog.scrollTop = 0; // always start at the top
     });
 
     // Close when the X is clicked
