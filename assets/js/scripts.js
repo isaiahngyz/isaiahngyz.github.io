@@ -9,6 +9,29 @@ window.addEventListener("resize", () => {
   }, 400);
 });
 
+// REVEAL ON SCROLL: each element with data-reveal gets the "is-revealed"
+// class the first time it comes into view, which plays its CSS fly-in.
+// Elements already on screen when the page opens animate straight away.
+(function setUpReveal() {
+  window.revealReady = true; // tells the <head> fallback the script is running
+  const items = document.querySelectorAll('[data-reveal]');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-revealed');
+      observer.unobserve(entry.target); // only animate once
+    });
+  }, { rootMargin: '0px 0px -10% 0px' }); // start once it's a little way above the bottom edge
+
+  items.forEach(item => {
+    if (item.dataset.revealDelay) {
+      item.style.setProperty('--reveal-delay', `${item.dataset.revealDelay}ms`);
+    }
+    observer.observe(item);
+  });
+})();
+
 // Run setup once the page is ready. If the page has already finished loading
 // by the time this script runs (some hosts and previewers load scripts late),
 // run it straight away instead of waiting for an event that already happened.
