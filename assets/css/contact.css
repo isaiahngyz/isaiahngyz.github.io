@@ -1,0 +1,101 @@
+/* CONTACT: dark green bar at the bottom of the page */
+
+.contact {
+  padding: var(--margin-xl) max(var(--page-gutter), calc((100% - var(--content-max)) / 2));
+  color: var(--primary-color);
+  background-color: var(--secondary-color);
+}
+
+.contact-inner {
+  --contact-gap: clamp(var(--margin-l), 8vw, 10rem);
+  display: flex;
+  align-items: last baseline;
+  column-gap: var(--contact-gap);
+}
+
+.contact-inner::after {
+  content: "";
+  flex: 0 100000000 8rem;
+  margin-left: calc(-1 * var(--contact-gap));
+}
+
+.contact-heading {
+  flex: none;
+  white-space: nowrap;
+  font-family: "Satoshi-Black";
+  font-size: clamp(var(--font-4xl), 3vw, var(--font-5xl));
+  color: var(--primary-color);
+}
+
+.contact-email {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.contact-label {
+  font-size: var(--font-xs);
+}
+
+.contact-email a {
+  font-size: var(--font-l);
+  white-space: nowrap;
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+/* LinkedIn and GitHub */
+.contact-links {
+  display: flex;
+  flex: none;
+  column-gap: var(--margin-xxl);
+  margin-left: auto;
+  list-style: none;
+}
+
+.contact-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--margin-xs);
+  font-size: var(--font-s);
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.contact-links svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: currentColor;
+}
+
+.contact a:hover,
+.contact a:focus-visible {
+  color: var(--accent-color);
+}
+
+/* Phones */
+@media (max-width: 991px) {
+  .contact-inner {
+    flex-wrap: wrap;
+    column-gap: var(--margin-xxl);
+    row-gap: var(--margin-l);
+  }
+
+  .contact-inner::after {
+    display: none;
+  }
+
+  .contact-heading {
+    flex-basis: 100%;
+  }
+
+  .contact-email {
+    flex: 1 0 auto;
+  }
+
+  .contact-links {
+    margin-left: 0;
+  }
+}
