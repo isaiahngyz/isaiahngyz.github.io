@@ -48,6 +48,30 @@ window.addEventListener("resize", () => {
   });
 })();
 
+// LETTER ROLL: splits each [data-roll] element's text into letters for the
+// hover animation. Screen readers get the whole word from a hidden copy.
+document.querySelectorAll('[data-roll]').forEach(el => {
+  const text = el.textContent.trim();
+  const roll = document.createElement('span');
+  roll.className = 'roll';
+  roll.setAttribute('aria-hidden', 'true');
+
+  [...text].forEach((char, i) => {
+    const letter = document.createElement('span');
+    letter.className = 'roll-letter';
+    letter.textContent = char;
+    letter.dataset.char = char;
+    letter.style.setProperty('--i', i);
+    roll.append(letter);
+  });
+
+  const label = document.createElement('span');
+  label.className = 'sr-only';
+  label.textContent = text;
+
+  el.replaceChildren(roll, label);
+});
+
 // Run setup once the page is ready. If the page has already finished loading
 // by the time this script runs (some hosts and previewers load scripts late),
 // run it straight away instead of waiting for an event that already happened.
@@ -139,7 +163,7 @@ onReady(() => {
 
   // Hide Side Bar when List Clicked
   navMenu.addEventListener('click', (e) => {
-    if (e.target.tagName === 'A') {
+    if (e.target.closest('a')) {
       navMenu.classList.remove('show');
       menuToggle.classList.remove('open');
     }

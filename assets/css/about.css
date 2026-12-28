@@ -40,8 +40,6 @@
   margin-right: var(--margin-s);
   /* room for the gold offset */
   box-shadow: var(--margin-s) var(--margin-s) 0 var(--accent-color);
-
-
 }
 
 .about-photo img {

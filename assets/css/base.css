@@ -138,3 +138,49 @@ section {
     transition: none;
   }
 }
+
+/* LETTER ROLL: on hover, each letter slides up and a copy slides in from
+   below, one letter just after the other */
+.roll {
+  display: inline-flex;
+  overflow: hidden;
+  line-height: 1.2;
+}
+
+.roll-letter {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
+}
+
+.roll-letter::after {
+  content: attr(data-char);
+  position: absolute;
+  top: 105%;
+  left: 0;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .roll-letter {
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: calc(var(--i) * 25ms);
+  }
+
+  a:hover .roll-letter,
+  a:focus-visible .roll-letter {
+    transform: translateY(-105%);
+  }
+}
+
+/* Hidden on screen, still read by screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
