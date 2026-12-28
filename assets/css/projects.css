@@ -21,6 +21,7 @@
 /* PHOTO STRIP: two rows of photos sliding sideways in a loop, */
 .projects-strip {
   --strip-height: clamp(18rem, 32vw, 38rem);
+  --strip-pad: var(--margin-m);
   --gap: var(--margin-s);
   --fade-width: 8%;
   position: relative;
@@ -33,9 +34,9 @@
 .projects-strip::after {
   content: "";
   position: absolute;
-  top: 0;
-  height: var(--strip-height); /* only as tall as the photo rows */
-  z-index: 2; /* above a lifted photo */
+  top: var(--strip-pad);
+  height: calc(var(--strip-height) - 2 * var(--strip-pad));
+  z-index: 2;
   width: var(--fade-width);
 }
 
@@ -54,7 +55,7 @@
   display: flex;
   gap: var(--gap);
   height: var(--strip-height);
-  padding-block: var(--margin-m); /* room for the hover shadow */
+  padding-block: var(--strip-pad);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;

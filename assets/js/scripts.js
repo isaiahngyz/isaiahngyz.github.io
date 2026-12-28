@@ -1,3 +1,19 @@
+// Smooth Scroll with  Lenis
+let lenis = null;
+
+if (window.Lenis && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  lenis = new Lenis({
+    lerp: 0.08, // how quickly it catches up: lower is smoother and floatier (default 0.1)
+  });
+
+  function lenisFrame(time) {
+    lenis.raf(time);
+    requestAnimationFrame(lenisFrame);
+  }
+  requestAnimationFrame(lenisFrame);
+}
+
+
 // Stop resize animations
 let resizeTimer;
 
@@ -199,7 +215,18 @@ onReady(() => {
     if (!target) return;
 
     e.preventDefault();
-    smoothScrollTo(target.getBoundingClientRect().top + window.scrollY);
+    if (lenis) {
+      spyPaused = true;
+      lenis.scrollTo(target, {
+        duration: 1.2, // seconds
+        onComplete: () => {
+          spyPaused = false;
+          scheduleSpy();
+        },
+      });
+    } else {
+      smoothScrollTo(target.getBoundingClientRect().top + window.scrollY);
+    }
     // Update the address bar (so links can be shared and Back works) without jumping
     history.pushState(null, '', hash);
     setActiveLink(hash);
@@ -498,7 +525,7 @@ onReady(() => {
   // (written by Jekyll from projects.yml) into the pop-up and opens it.
   const projectDialog = document.querySelector('.project-dialog');
 
-  if (projectStrip  && projectDialog) {
+  if (projectStrip && projectDialog) {
     const dialogContent = projectDialog.querySelector('.project-dialog-content');
 
     projectStrip.addEventListener('click', (e) => {
@@ -514,7 +541,9 @@ onReady(() => {
       }
 
       projectDialog.dataset.project = project.dataset.project;
+
       projectDialog.showModal();
+      if (lenis) lenis.stop(); // the page behind stays still
       projectDialog.scrollTop = 0; // always start at the top
     });
 
@@ -531,6 +560,10 @@ onReady(() => {
           e.clientY >= box.top && e.clientY <= box.bottom;
         if (!inside) projectDialog.close();
       }
+    });
+        // Let the page scroll again once the pop-up closes
+    projectDialog.addEventListener('close', () => {
+      if (lenis) lenis.start();
     });
     // The Esc key closes it automatically (built into <dialog>)
   }
