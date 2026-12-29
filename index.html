@@ -187,13 +187,19 @@
 
     {% for project in site.data.projects %}
     <template class="project-details" data-project="{{ forloop.index0 }}">
-      <img class="project-detail-image" src="assets/images/projects/{{ project.image }}"
-        alt="{{ project.alt | escape }}" />
-      <h3 class="project-detail-title">{{ project.title | default: project.alt | escape }}</h3>
-      {% for section in project.sections %}
-      <h4 class="project-detail-heading">{{ section.heading | escape }}</h4>
-      <div class="project-detail-text">{{ section.text | markdownify }}</div>
-      {% endfor %}
+      <!-- Left: text. It scrolls on its own if it is longer than the photo. -->
+      <div class="project-detail-body">
+        <h3 class="project-detail-title">{{ project.title | default: project.alt | escape }}</h3>
+        {% for section in project.sections %}
+        <h4 class="project-detail-heading">{{ section.heading | escape }}</h4>
+        <div class="project-detail-text">{{ section.text | markdownify }}</div>
+        {% endfor %}
+      </div>
+      <!-- Right: photo, always shown in full -->
+      <div class="project-detail-media">
+        <img class="project-detail-image" src="assets/images/projects/{{ project.image }}"
+          alt="{{ project.alt | escape }}" />
+      </div>
     </template>
     {% endfor %}
 

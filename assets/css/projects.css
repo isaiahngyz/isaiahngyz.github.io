@@ -316,13 +316,17 @@
   }
 }
 
-/* Project pop-up */
+/* Project pop-up
+   Wide screens: text on the left, photo on the right.
+   The photo is always shown in full and sets the pop-up's height.
+   The pop-up itself never scrolls (so no scrollbar on its rounded edge).
+   Only the text column scrolls, and its scrollbar sits next to the photo. */
 .project-dialog {
-  width: min(90vw, 60rem);
-  overflow-y: auto;
+  width: min(90vw, 64rem);
   max-height: 85vh;
   margin: auto;
-  padding: var(--margin-xl);
+  padding: 0;
+  overflow: hidden;
   border: none;
   border-radius: 0.5rem;
   color: var(--secondary-color);
@@ -334,14 +338,14 @@
 }
 
 .project-dialog-close {
-  position: sticky;
-  top: 0;
+  position: absolute;
+  top: var(--margin-m);
+  right: var(--margin-m);
   z-index: 1;
   display: grid;
   place-items: center;
   width: 2.5rem;
   height: 2.5rem;
-  margin: 0 0 -2.5rem auto;
   border: none;
   border-radius: 50%;
   font-size: var(--font-2xl);
@@ -364,12 +368,65 @@ html:has(.project-dialog[open]) {
 }
 
 /* Pop-up content */
-.project-detail-image {
-  width: 100%;
-  max-height: 55vh;
-  object-fit: contain;
-  border-radius: 0.25rem;
+.project-dialog-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto; /* text | photo at its own width */
+  min-height: 24rem; /* very wide photos still leave room for the text */
+}
+
+.project-detail-body {
+  contain: size; /* long text doesn't stretch the pop-up; the photo decides the height */
+  overflow-y: auto;
+  overscroll-behavior: contain; /* scrolling the text never moves the page */
+  padding: var(--margin-xl);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--secondary-color) 35%, transparent) transparent;
+}
+
+.project-detail-body > :first-child {
+  margin-top: 0;
+}
+
+.project-detail-media {
+  display: grid;
+  place-items: center;
   background-color: var(--hover-color);
+}
+
+.project-detail-image {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(50vw, 36rem); /* leaves at least half the pop-up for text */
+  max-height: 85vh;
+}
+
+/* Narrow screens: photo on top, text below, and the whole thing scrolls */
+@media (max-width: 767px) {
+  .project-dialog-content {
+    display: flex;
+    flex-direction: column;
+    max-height: 85vh;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .project-detail-media {
+    order: -1; /* photo first */
+    flex-shrink: 0;
+  }
+
+  .project-detail-image {
+    max-width: 100%;
+    max-height: 50vh;
+  }
+
+  .project-detail-body {
+    contain: none;
+    overflow: visible;
+    padding: var(--margin-l);
+  }
 }
 
 .project-detail-title {

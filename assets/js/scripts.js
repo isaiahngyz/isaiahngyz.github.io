@@ -546,7 +546,7 @@ onReady(() => {
 
       projectDialog.showModal();
       if (lenis) lenis.stop(); // the page behind stays still
-      projectDialog.scrollTop = 0; // always start at the top
+      dialogContent.scrollTop = 0; // always start at the top (phones scroll this box)
     });
 
     // Close when the X is clicked
