@@ -175,7 +175,7 @@
           </ol>
         </div>
 
-        <div class="projects-dots" role="group" aria-label="Jump to a project">
+        <div class="projects-dots" role="group" aria-label="Jump to a project" data-reveal="down" data-reveal-delay="150">
           {% for project in site.data.projects %}
           <button class="projects-dot" type="button" data-index="{{ forloop.index0 }}" disabled
             aria-label="Go to {{ project.title | default: project.alt | escape }}"></button>
