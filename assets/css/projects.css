@@ -67,17 +67,17 @@
   will-change: transform;
 }
 
-/* Each project: photo with a gold block behind it (like the About photo),
-   then its number and title */
+/* Each project: photo with a gold block behind it (like the About photo).
+   The number, title and a "+" sit on the photo, anchored to the bottom,
+   with a thin line between them and corner marks at the top, so the photo
+   reads as something to click rather than just a picture. */
 .project {
   --block: var(--margin-s); /* how far the gold block sticks out */
-  display: inline-grid;
-  grid-template-columns: min-content; /* the title wraps to the photo's width */
-  gap: calc(var(--margin-s) + 1.25rem); /* clears the gold block, even on hover */
+  display: block;
   padding: 0;
   border: none;
   text-align: left;
-  color: var(--secondary-color);
+  color: var(--primary-color);
   background: none;
   cursor: pointer;
 }
@@ -87,27 +87,40 @@
 }
 
 .project-media {
+  position: relative; /* the overlay is placed inside it */
   display: block;
   overflow: hidden; /* crops the zoom; doesn't clip the gold block */
   box-shadow: var(--block) var(--block) 0 var(--accent-color);
 }
 
-/* Each photo keeps its own shape: as tall as --panel-height, unless that
-   would make it wider than the screen allows (wide photos on phones) */
 .project-media img {
+  display: block;
   width: auto;
-  height: auto;
+  height: var(--panel-height);
   max-width: min(80vw, 60rem);
-  max-height: var(--panel-height);
+  object-fit: cover;
+}
+
+.project-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--margin-s);
+  padding: var(--margin-m);
+  background: linear-gradient(to top, rgb(0 0 0 / 0.75), transparent 50%);
+  pointer-events: none;
 }
 
 .project-info {
   display: flex;
   align-items: baseline;
   gap: var(--margin-s);
+  min-width: 0; /* long titles wrap instead of pushing the icon off */
 }
 
 .project-number {
+  flex: none;
   font-family: "Satoshi-Bold";
   font-size: var(--font-s);
   color: var(--accent-color);
@@ -117,6 +130,38 @@
   font-family: "Satoshi-Bold";
   font-size: clamp(var(--font-l), 1rem + 0.4vw, var(--font-xl));
   line-height: 1.2;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+/* Thin line from the title to the icon; reaches all the way on hover */
+.project-line {
+  flex: 1;
+  min-width: var(--margin-m);
+  height: 1px;
+  margin-bottom: calc(0.875rem - 0.5px); /* level with the middle of the icon */
+  background-color: rgb(255 255 255 / 0.6);
+  transform: scaleX(0.4);
+  transform-origin: right;
+}
+
+/* "+" in a square, bottom right */
+.project-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1.5px solid var(--primary-color);
+  color: var(--primary-color);
+}
+
+.project-icon svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: square;
 }
 
 .project:focus-visible {
@@ -128,9 +173,7 @@
   outline-offset: 3px;
 }
 
-/* Hover: the photo and its gold block pull apart. The photo lifts up and
-   left, the block slides down and right, and the photo zooms in slightly.
-   Clicking presses the photo back into the block. */
+/* Hover */
 @media (prefers-reduced-motion: no-preference) {
   .project-media {
     transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
@@ -140,12 +183,27 @@
   .project-media img {
     transition: transform 0.4s ease;
   }
+
+  .project-line,
+  .project-icon svg {
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .project-icon {
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+  }
 }
 
 @media (hover: hover) {
   .project:not(:disabled):hover .project-media,
   .project:focus-visible .project-media {
     --block: 1rem;
+  }
+
+  .project:not(:disabled):hover .project-icon,
+  .project:focus-visible .project-icon {
+    border-color: var(--accent-color);
+    background-color: var(--accent-color);
   }
 
   .project:not(:disabled):active .project-media {
@@ -164,6 +222,16 @@
     transform: scale(1.05);
   }
 
+  .project:not(:disabled):hover .project-line,
+  .project:focus-visible .project-line {
+    transform: scaleX(1);
+  }
+
+  .project:not(:disabled):hover .project-icon svg,
+  .project:focus-visible .project-icon svg {
+    transform: rotate(90deg);
+  }
+
   .project:not(:disabled):active .project-media {
     transform: translate(0.15rem, 0.15rem);
     transition-duration: 0.1s;
@@ -172,7 +240,7 @@
 
 /* carousel navigation */
 .projects-dots {
-  position: relative; /* the marker is placed inside it */
+  position: relative;
   display: none;
   align-items: center;
   justify-content: center;
@@ -216,6 +284,36 @@
   height: 0.625rem;
   background-color: var(--accent-color);
   pointer-events: none;
+}
+
+/* Phones: a plain list of projects that scrolls down with the page.
+   No pinning, sliding or dots. Keep 767px in step with scripts.js. */
+@media (max-width: 767px) {
+  .projects-viewport {
+    overflow: visible;
+  }
+
+  .projects-track {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--margin-xl);
+    width: auto;
+    padding: var(--margin-m) var(--frame) var(--margin-xl);
+  }
+
+  .project {
+    width: 100%;
+  }
+
+  .project-media img {
+    width: 100%;
+    height: auto;
+    max-width: none;
+  }
+
+  .project-line {
+    transform: none;
+  }
 }
 
 /* Project pop-up */

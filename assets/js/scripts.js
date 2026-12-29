@@ -273,6 +273,7 @@ onReady(() => {
     const dotsWrap = projectsScroller.querySelector('.projects-dots');
     const dots = [...dotsWrap.querySelectorAll('.projects-dot')];
     const marker = dotsWrap.querySelector('.projects-dot-marker');
+    const phoneLayout = window.matchMedia('(max-width: 767px)'); // keep in step with projects.css
 
     const DOT = 0.625; // dot size at rest, in rem (match .projects-dot in projects.css)
     const DOT_MAX = 1.375; // dot size right under the mouse, in rem
@@ -300,13 +301,13 @@ onReady(() => {
     // The buttons start disabled in the HTML, so they do nothing if this
     // script doesn't run. Switch them on now.
     projectsScroller.querySelectorAll('button:disabled').forEach(button => { button.disabled = false; });
-    projectsSection.classList.add('is-pinned');
 
     function lerp(a, b, t) {
       return a + (b - a) * t;
     }
 
     function updateProjects() {
+      if (!distance) return; // phones: nothing moves
       frame = null;
       const scrolled = -projectsScroller.getBoundingClientRect().top;
       const slid = Math.min(Math.max(scrolled, 0), distance);
@@ -453,6 +454,16 @@ onReady(() => {
     // Work out how far the row slides, and make the scroller that much taller
     // than the screen, so one pixel scrolled down = one pixel slid sideways
     function measureProjects() {
+      // Phones: a plain list that scrolls down with the page, no pinning
+      const pinned = !phoneLayout.matches;
+      projectsSection.classList.toggle('is-pinned', pinned);
+      if (!pinned) {
+        projectsScroller.style.height = '';
+        track.style.transform = '';
+        distance = 0;
+        return;
+      }
+
       distance = Math.max(0, track.scrollWidth - viewport.clientWidth);
       projectsScroller.style.height = `${pin.offsetHeight + distance}px`;
       const padding = parseFloat(getComputedStyle(track).paddingLeft);
@@ -476,6 +487,7 @@ onReady(() => {
 
     // Scroll the page to where a project has slid to the left edge
     function goToProject(index) {
+      if (!distance) return;
       const y = projectsScroller.getBoundingClientRect().top + window.scrollY + stops[index];
       if (lenis) lenis.scrollTo(y, { duration: 1, easing: easeInOutCubic });
       else window.scrollTo({ top: y });
@@ -485,6 +497,7 @@ onReady(() => {
     // With Lenis, move the row in the same frame Lenis moves the page
     if (lenis) lenis.on('scroll', updateProjects);
     window.addEventListener('resize', measureProjects);
+    phoneLayout.addEventListener('change', measureProjects);
     new ResizeObserver(measureProjects).observe(track); // e.g. when the photos finish loading
     measureProjects();
 

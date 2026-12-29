@@ -140,7 +140,9 @@
     </div>
   </section>
 
-  <section id="projects">
+    <section id="projects">
+    <!-- Scrolling down this tall box moves the projects sideways.
+         scripts.js sets its height and pins .projects-pin while it scrolls. -->
     <div class="projects-scroller">
       <div class="projects-pin">
         <div class="projects-header" data-reveal="left" data-reveal-delay="150">
@@ -154,13 +156,18 @@
               <button class="project" type="button" data-project="{{ forloop.index0 }}" disabled
                 aria-label="Open details: {{ project.title | default: project.alt | escape }}">
                 <span class="project-media">
-                  <img src="assets/images/projects/{{ project.image }}" alt="{{ project.alt | escape }}"
-                    decoding="async" />
-                </span>
-                <span class="project-info">
-                  <span class="project-number">{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}</span>
+                  <img src="assets/images/projects/{{ project.image }}" alt="{{ project.alt | escape }}" decoding="async" />
+                  <span class="project-overlay">
+                    <span class="project-info">
+                      <span class="project-number">{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}</span>
                       <span class="project-title">{{ project.title | default: project.alt | escape }}</span>
+                    </span>
+                    <span class="project-line" aria-hidden="true"></span>
+                    <span class="project-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg>
+                    </span>
                   </span>
+                </span>
               </button>
             </li>
             {% endfor %}
@@ -174,7 +181,6 @@
           {% endfor %}
           <span class="projects-dot-marker" aria-hidden="true"></span>
         </div>
-
       </div>
     </div>
 
@@ -190,7 +196,6 @@
     </template>
     {% endfor %}
 
-    <!-- Project pop-up -->
     <dialog class="project-dialog" aria-label="Project details" data-lenis-prevent>
       <button class="project-dialog-close" type="button" aria-label="Close">&times;</button>
       <div class="project-dialog-content"></div>
