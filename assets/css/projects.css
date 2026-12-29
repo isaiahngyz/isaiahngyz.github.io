@@ -343,14 +343,23 @@
   height: 2.5rem;
   border: none;
   border-radius: 50%;
-  font-size: var(--font-2xl);
-  line-height: 1;
   color: var(--secondary-color);
   background-color: var(--primary-color);
   box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.3), 0 0.125rem 0.25rem rgb(0 0 0 / 0.2);
   cursor: pointer;
   transition: background-color 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
+}
+
+/* The X is drawn as two lines instead of the "×" character,
+   so it looks the same in every browser and doesn't depend on the font */
+.project-dialog-close svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: square;
 }
 
 .project-dialog-close:hover,
