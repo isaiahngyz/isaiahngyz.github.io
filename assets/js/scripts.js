@@ -260,6 +260,8 @@ onReady(() => {
   // .projects-scroller is made tall enough to scroll through the whole row.
   // While it scrolls past, .projects-pin stays on screen (position: sticky)
   // and the row slides left by however far the page has scrolled into it.
+  // The dots underneath swell near the mouse, and a gold marker stretches
+  // and shrinks between them in step with the row.
   const projectsSection = document.querySelector('#projects');
   const projectsScroller = projectsSection && projectsSection.querySelector('.projects-scroller');
 
@@ -267,51 +269,244 @@ onReady(() => {
     const pin = projectsScroller.querySelector('.projects-pin');
     const viewport = projectsScroller.querySelector('.projects-viewport');
     const track = projectsScroller.querySelector('.projects-track');
-    const progressBar = projectsScroller.querySelector('.projects-progress-bar');
+    const panels = [...track.querySelectorAll('.project-panel')];
+    const dotsWrap = projectsScroller.querySelector('.projects-dots');
+    const dots = [...dotsWrap.querySelectorAll('.projects-dot')];
+    const marker = dotsWrap.querySelector('.projects-dot-marker');
+
+    const DOT = 0.625; // dot size at rest, in rem (match .projects-dot in projects.css)
+    const DOT_MAX = 1.375; // dot size right under the mouse, in rem
+    const REACH = 1.75; // how far the swelling spreads either side, in rem
+    const SNAP_AT = 0.75; // how far towards the next dot the mouse must go before it switches
+    const GLIDE = 0.18; // how quickly the swelling glides between dots each frame (0 to 1)
+
     let distance = 0; // how far the row has to slide, in pixels
+    let stops = []; // how far the row has slid when each project reaches the left edge
+    let reached = 0; // the project the row has reached
+    let between = 0; // how far the row is from that project towards the next (0 to 1)
+    let current = -1; // reached, as last shown to screen readers
+    let lastSlid = null;
+    let movingTimer = null;
     let frame = null;
+
+    let rem = 16; // pixels per rem
+    let restX = []; // each dot's centre on screen with every dot at rest size
+    let targetX = null; // centre of the dot the swelling is on, or null when away
+    let hoverDot = null; // index of that dot
+    let focusX = null; // where the swelling is centred right now; glides to targetX
+    let strength = 0; // 0 = no swelling, 1 = full; fades in and out
+    let dotsFrame = null;
 
     // The buttons start disabled in the HTML, so they do nothing if this
     // script doesn't run. Switch them on now.
-    track.querySelectorAll('.project:disabled').forEach(button => { button.disabled = false; });
+    projectsScroller.querySelectorAll('button:disabled').forEach(button => { button.disabled = false; });
     projectsSection.classList.add('is-pinned');
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
 
     function updateProjects() {
       frame = null;
       const scrolled = -projectsScroller.getBoundingClientRect().top;
-      const progress = distance ? Math.min(Math.max(scrolled / distance, 0), 1) : 0;
-      track.style.transform = `translate3d(${-progress * distance}px, 0, 0)`;
-      progressBar.style.transform = `scaleX(${progress})`;
+      const slid = Math.min(Math.max(scrolled, 0), distance);
+      track.style.transform = `translate3d(${-slid}px, 0, 0)`;
+
+      // While the row is moving, turn the hover effects off (.is-moving),
+      // so photos sliding under the mouse don't each start animating
+      if (slid !== lastSlid) {
+        lastSlid = slid;
+        projectsSection.classList.add('is-moving');
+        clearTimeout(movingTimer);
+        movingTimer = setTimeout(() => projectsSection.classList.remove('is-moving'), 150);
+      }
+
+      // Find the project the row has reached, and how far it is towards the next
+      reached = 0;
+      between = 0;
+      stops.forEach((stop, i) => {
+        if (slid < stop - 2) return;
+        reached = i;
+        const next = stops[i + 1];
+        between = next > stop ? Math.min((slid - stop) / (next - stop), 1) : 0;
+      });
+      drawMarker();
+
+      // For screen readers: mark the current project's dot
+      if (reached !== current) {
+        current = reached;
+        dots.forEach((dot, i) => dot.setAttribute('aria-current', i === current ? 'true' : 'false'));
+      }
     }
 
     function scheduleProjects() {
       if (frame === null) frame = requestAnimationFrame(updateProjects);
     }
 
+    // DOTS
+    // The square part of a dot (inside its padding), relative to the dots row
+    function squareOf(dot) {
+      const box = dotsWrap.getBoundingClientRect();
+      const r = dot.getBoundingClientRect();
+      const size = parseFloat(dot.style.width) || DOT * rem;
+      const left = r.left + (r.width - size) / 2 - box.left;
+      const top = r.top + (r.height - size) / 2 - box.top;
+      return { left, right: left + size, top, bottom: top + size };
+    }
+
+    // The gold marker: first its front edge stretches to the next dot, then
+    // its back edge catches up. While stretched, it wraps the taller dot.
+    function drawMarker() {
+      if (!dots.length) return;
+      const a = squareOf(dots[reached]);
+      const b = squareOf(dots[Math.min(reached + 1, dots.length - 1)]);
+      const front = easeInOutCubic(Math.min(between * 2, 1));
+      const back = easeInOutCubic(Math.max(between * 2 - 1, 0));
+      const left = lerp(a.left, b.left, back);
+      const right = lerp(a.right, b.right, front);
+      const top = lerp(lerp(a.top, Math.min(a.top, b.top), front), b.top, back);
+      const bottom = lerp(lerp(a.bottom, Math.max(a.bottom, b.bottom), front), b.bottom, back);
+      marker.style.transform = `translate(${left}px, ${top}px)`;
+      marker.style.width = `${right - left}px`;
+      marker.style.height = `${bottom - top}px`;
+    }
+
+    // Dots near the mouse swell, like the macOS dock. The swelling glides
+    // from dot to dot, and fades in and out as the mouse enters and leaves.
+    function sizeDots() {
+      if (targetX !== null) {
+        if (focusX === null) focusX = targetX; // entering: start on that dot
+        focusX += (targetX - focusX) * GLIDE;
+        strength += (1 - strength) * GLIDE;
+      } else {
+        strength += (0 - strength) * GLIDE;
+        if (strength < 0.01) { strength = 0; focusX = null; }
+      }
+      dots.forEach((dot, i) => {
+        let size = DOT;
+        if (focusX !== null) {
+          const d = (focusX - restX[i]) / (REACH * rem);
+          size = DOT + (DOT_MAX - DOT) * strength * Math.exp(-d * d);
+        }
+        dot.style.width = dot.style.height = `${size * rem}px`;
+      });
+    }
+
+    // Runs every frame only while the dots are swelling or shrinking
+    function animateDots() {
+      dotsFrame = null;
+      sizeDots();
+      drawMarker();
+      if (targetX !== null || strength > 0) dotsFrame = requestAnimationFrame(animateDots);
+    }
+
+    function startDots() {
+      if (dotsFrame === null) dotsFrame = requestAnimationFrame(animateDots);
+    }
+
+    // Measure where the dots sit at rest. The row widens as the dots swell,
+    // so the mouse is always compared with these rest positions instead.
+    function measureDots() {
+      rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      dots.forEach(dot => { dot.style.width = dot.style.height = `${DOT * rem}px`; });
+      restX = dots.map(dot => {
+        const r = dot.getBoundingClientRect();
+        return r.left + r.width / 2;
+      });
+      if (strength > 0) startDots(); // put any hover swelling back
+    }
+
+    dotsWrap.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || !restX.length) return; // touch screens don't hover
+      const x = e.clientX;
+      let nearest = 0;
+      restX.forEach((centre, i) => {
+        if (Math.abs(centre - x) < Math.abs(restX[nearest] - x)) nearest = i;
+      });
+
+      // Off past either end of the dots: no swelling
+      const spacing = restX.length > 1 ? restX[1] - restX[0] : DOT * rem;
+      if (Math.abs(restX[nearest] - x) > spacing * 1.5) {
+        targetX = null;
+        hoverDot = null;
+        startDots();
+        return;
+      }
+
+      // Stay on the current dot until the mouse is SNAP_AT of the way to another
+      if (hoverDot === null) {
+        hoverDot = nearest;
+      } else if (nearest !== hoverDot) {
+        const lead = Math.abs(x - restX[hoverDot]) - Math.abs(x - restX[nearest]);
+        if (lead > (2 * SNAP_AT - 1) * spacing) hoverDot = nearest;
+      }
+      targetX = restX[hoverDot];
+      startDots();
+    });
+
+    dotsWrap.addEventListener('pointerleave', () => {
+      targetX = null;
+      hoverDot = null;
+      startDots();
+    });
+
     // Work out how far the row slides, and make the scroller that much taller
     // than the screen, so one pixel scrolled down = one pixel slid sideways
     function measureProjects() {
       distance = Math.max(0, track.scrollWidth - viewport.clientWidth);
       projectsScroller.style.height = `${pin.offsetHeight + distance}px`;
+      const padding = parseFloat(getComputedStyle(track).paddingLeft);
+      stops = panels.map(panel => Math.min(Math.max(panel.offsetLeft - padding, 0), distance));
+
+      // The last few projects can all fit on screen at the end, so they'd
+      // share one stop. Spread them between the last separate stop and the
+      // end, so every dot has its own position.
+      const firstAtEnd = stops.findIndex(stop => stop >= distance - 1);
+      if (firstAtEnd > 0 && firstAtEnd < stops.length - 1) {
+        const from = stops[firstAtEnd - 1];
+        const shared = stops.length - firstAtEnd;
+        for (let k = 0; k < shared; k++) {
+          stops[firstAtEnd + k] = from + (distance - from) * (k + 1) / shared;
+        }
+      }
+
+      measureDots();
       updateProjects();
     }
 
+    // Scroll the page to where a project has slid to the left edge
+    function goToProject(index) {
+      const y = projectsScroller.getBoundingClientRect().top + window.scrollY + stops[index];
+      if (lenis) lenis.scrollTo(y, { duration: 1, easing: easeInOutCubic });
+      else window.scrollTo({ top: y });
+    }
+
     window.addEventListener('scroll', scheduleProjects, { passive: true });
+    // With Lenis, move the row in the same frame Lenis moves the page
+    if (lenis) lenis.on('scroll', updateProjects);
     window.addEventListener('resize', measureProjects);
     new ResizeObserver(measureProjects).observe(track); // e.g. when the photos finish loading
     measureProjects();
 
-    // Keyboard: tabbing to a project off to the side scrolls the page to
-    // the point where that project has slid into view
+    // Decode every project photo up front, so none of them stutters the
+    // first time it slides into view
+    track.querySelectorAll('img').forEach(img => {
+      img.decode().catch(() => { }); // ignore photos that fail to load
+    });
+
+    // Dots: jump to that project
+    dots.forEach((dot, i) => dot.addEventListener('click', () => goToProject(i)));
+
+    // Keyboard: tabbing to a project that's off to the side brings it into
+    // view. Mouse clicks and taps leave the page where it is.
     viewport.addEventListener('scroll', () => { viewport.scrollLeft = 0; }); // the row only moves by transform
     track.addEventListener('focusin', (e) => {
+      if (!e.target.matches(':focus-visible')) return;
       const panel = e.target.closest('.project-panel');
-      if (!panel || !distance) return;
-      const slide = panel.offsetLeft - parseFloat(getComputedStyle(track).paddingLeft);
-      const progress = Math.min(Math.max(slide / distance, 0), 1);
-      const y = projectsScroller.getBoundingClientRect().top + window.scrollY + progress * distance;
-      if (lenis) lenis.scrollTo(y);
-      else window.scrollTo({ top: y });
+      if (!panel) return;
+      const box = panel.getBoundingClientRect();
+      if (box.left >= 0 && box.right <= window.innerWidth) return; // already on screen
+      goToProject(panels.indexOf(panel));
     });
   }
 
@@ -355,7 +550,7 @@ onReady(() => {
         if (!inside) projectDialog.close();
       }
     });
-        // Let the page scroll again once the pop-up closes
+    // Let the page scroll again once the pop-up closes
     projectDialog.addEventListener('close', () => {
       if (lenis) lenis.start();
     });
