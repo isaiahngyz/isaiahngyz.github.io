@@ -71,7 +71,7 @@ html {
    scroll-behavior is the fallback if the script doesn't run. */
 html,
 body {
-  overflow-x: hidden;
+  overflow-x: clip; /* hides sideways overflow without breaking position: sticky */
 }
 
 @media (prefers-reduced-motion: no-preference) {

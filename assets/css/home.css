@@ -120,6 +120,15 @@
   object-position: center;
 }
 
+@media (min-width: 992px) {
+  .stacked-wrapper .image-container {
+    height: auto;
+    aspect-ratio: 1 / 2;
+    max-height: 100%;
+    align-self: flex-end;
+  }
+}
+
 /* Small screens: stack photo, text, then social icons */
 @media (max-width: 991px) {
   #home {

@@ -256,303 +256,281 @@ onReady(() => {
     setActiveLink(hash);
   });
 
-  // PROJECTS
-  // Visitors can move it with the arrow buttons, scroll it sideways
-  // (trackpad, Shift + mouse wheel, swipe) or drag it with the mouse.
-  const projectStrip = document.querySelector('.projects-strip');
+  // PROJECTS: scrolling down moves the projects sideways.
+  // .projects-scroller is made tall enough to scroll through the whole row.
+  // While it scrolls past, .projects-pin stays on screen (position: sticky)
+  // and the row slides left by however far the page has scrolled into it.
+  // The dots underneath swell near the mouse, and a gold marker stretches
+  // and shrinks between them in step with the row.
+  const projectsSection = document.querySelector('#projects');
+  const projectsScroller = projectsSection && projectsSection.querySelector('.projects-scroller');
 
-  if (projectStrip) {
+  if (projectsScroller) {
+    const pin = projectsScroller.querySelector('.projects-pin');
+    const viewport = projectsScroller.querySelector('.projects-viewport');
+    const track = projectsScroller.querySelector('.projects-track');
+    const panels = [...track.querySelectorAll('.project-panel')];
+    const dotsWrap = projectsScroller.querySelector('.projects-dots');
+    const dots = [...dotsWrap.querySelectorAll('.projects-dot')];
+    const marker = dotsWrap.querySelector('.projects-dot-marker');
+    const phoneLayout = window.matchMedia('(max-width: 767px)'); // keep in step with projects.css
+
+    const DOT = 0.625; // dot size at rest, in rem (match .projects-dot in projects.css)
+    const DOT_MAX = 1.375; // dot size right under the mouse, in rem
+    const REACH = 1.75; // how far the swelling spreads either side, in rem
+    const SNAP_AT = 0.75; // how far towards the next dot the mouse must go before it switches
+    const GLIDE = 0.18; // how quickly the swelling glides between dots each frame (0 to 1)
+
+    let distance = 0; // how far the row has to slide, in pixels
+    let stops = []; // how far the row has slid when each project reaches the left edge
+    let reached = 0; // the project the row has reached
+    let between = 0; // how far the row is from that project towards the next (0 to 1)
+    let current = -1; // reached, as last shown to screen readers
+    let lastSlid = null;
+    let movingTimer = null;
+    let frame = null;
+
+    let rem = 16; // pixels per rem
+    let restX = []; // each dot's centre on screen with every dot at rest size
+    let targetX = null; // centre of the dot the swelling is on, or null when away
+    let hoverDot = null; // index of that dot
+    let focusX = null; // where the swelling is centred right now; glides to targetX
+    let strength = 0; // 0 = no swelling, 1 = full; fades in and out
+    let dotsFrame = null;
+
     // The buttons start disabled in the HTML, so they do nothing if this
     // script doesn't run. Switch them on now.
-    projectStrip.querySelectorAll('button:disabled').forEach(button => { button.disabled = false; });
+    projectsScroller.querySelectorAll('button:disabled').forEach(button => { button.disabled = false; });
 
-    const track = projectStrip.querySelector('.projects-track');
-    const originals = [...track.querySelectorAll('.project')];
-    const count = originals.length;
-    const phoneLayout = window.matchMedia('(max-width: 767px)'); // keep in step with projects.css
-    const AUTO_SCROLL = true; // set to false to stop the strip moving on its own
-    const SECONDS_PER_LOOP = 50; // time for every project to pass by once
-    const RESUME_AFTER_MS = 3000; // after a swipe or scroll by hand, wait this long before moving again
-    const ARROW_MS = 600; // how long an arrow-button slide takes
-    const ARROW_STEP = 0.8; // how far one arrow click slides, as a share of the strip's width
-    const TARGET_WIDTH = 0.7; // ideal column width, as a share of the strip's height
-    const MAX_PER_COLUMN = 2; // most photos stacked in one column
-
-    // The loop repeats a "set": one copy of every photo. The middle set holds
-    // the real photos; the sets either side are copies.
-    const sets = [];
-    let columnCount = 0; // columns in one set
-    let planKey = ''; // the current column plan, to spot when it changes
-    let setWidth = 0; // width of one set in pixels (0 when there's no loop)
-    let pos = 0; // how far the strip is scrolled, in pixels
-    let shownAt = 0; // the scroll position we last set ourselves
-    let glide = null; // the arrow-button slide in progress, if any
-
-    function ratioOf(index) {
-      const img = originals[index].querySelector('img');
-      return img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1.5;
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
     }
 
-    // A copy of a photo for the loop. It can still be clicked, but the
-    // keyboard and screen readers skip it, so each project is only met once.
-    function copyOf(index) {
-      const copy = originals[index].cloneNode(true);
-      copy.tabIndex = -1;
-      copy.setAttribute('aria-hidden', 'true');
-      return copy;
-    }
+    function updateProjects() {
+      if (!distance) return; // phones: nothing moves
+      frame = null;
+      const scrolled = -projectsScroller.getBoundingClientRect().top;
+      const slid = Math.min(Math.max(scrolled, 0), distance);
+      track.style.transform = `translate3d(${-slid}px, 0, 0)`;
 
-    function addSet(useOriginals) {
-      sets.push(originals.map((photo, i) => (useOriginals ? photo : copyOf(i))));
-    }
-
-    function makeColumn(photos) {
-      const column = document.createElement('div');
-      column.className = 'project-column';
-      column.append(...photos);
-      return column;
-    }
-
-    // Decide which photos share a column. Try every way of splitting the
-    // list into columns of 1 to MAX_PER_COLUMN photos, and pick the one where
-    // every column's width is closest to the target width.
-    function planColumns(height, gap) {
-      const ratios = originals.map((photo, i) => ratioOf(i));
-      const target = height * TARGET_WIDTH;
-
-      // Width a column needs so photos start..end-1 exactly fill the height
-      function columnWidth(start, end) {
-        let total = 0;
-        for (let i = start; i < end; i++) total += 1 / ratios[i];
-        return (height - gap * (end - start - 1)) / total;
+      // While the row is moving, turn the hover effects off (.is-moving),
+      // so photos sliding under the mouse don't each start animating
+      if (slid !== lastSlid) {
+        lastSlid = slid;
+        projectsSection.classList.add('is-moving');
+        clearTimeout(movingTimer);
+        movingTimer = setTimeout(() => projectsSection.classList.remove('is-moving'), 150);
       }
 
-      // best[i] = lowest total cost of placing the first i photos
-      const best = new Array(count + 1).fill(Infinity);
-      const breakAt = new Array(count + 1).fill(0);
-      best[0] = 0;
-      for (let end = 1; end <= count; end++) {
-        for (let start = Math.max(0, end - MAX_PER_COLUMN); start < end; start++) {
-          // 0 when the column is exactly the target width, growing the further off it is
-          const cost = best[start] + Math.log(columnWidth(start, end) / target) ** 2;
-          if (cost < best[end]) {
-            best[end] = cost;
-            breakAt[end] = start;
-          }
+      // Find the project the row has reached, and how far it is towards the next
+      reached = 0;
+      between = 0;
+      stops.forEach((stop, i) => {
+        if (slid < stop - 2) return;
+        reached = i;
+        const next = stops[i + 1];
+        between = next > stop ? Math.min((slid - stop) / (next - stop), 1) : 0;
+      });
+      drawMarker();
+
+      // For screen readers: mark the current project's dot
+      if (reached !== current) {
+        current = reached;
+        dots.forEach((dot, i) => dot.setAttribute('aria-current', i === current ? 'true' : 'false'));
+      }
+    }
+
+    function scheduleProjects() {
+      if (frame === null) frame = requestAnimationFrame(updateProjects);
+    }
+
+    // DOTS
+    // The square part of a dot (inside its padding), relative to the dots row
+    function squareOf(dot) {
+      const box = dotsWrap.getBoundingClientRect();
+      const r = dot.getBoundingClientRect();
+      const size = parseFloat(dot.style.width) || DOT * rem;
+      const left = r.left + (r.width - size) / 2 - box.left;
+      const top = r.top + (r.height - size) / 2 - box.top;
+      return { left, right: left + size, top, bottom: top + size };
+    }
+
+    // The gold marker: first its front edge stretches to the next dot, then
+    // its back edge catches up. While stretched, it wraps the taller dot.
+    function drawMarker() {
+      if (!dots.length) return;
+      const a = squareOf(dots[reached]);
+      const b = squareOf(dots[Math.min(reached + 1, dots.length - 1)]);
+      const front = easeInOutCubic(Math.min(between * 2, 1));
+      const back = easeInOutCubic(Math.max(between * 2 - 1, 0));
+      const left = lerp(a.left, b.left, back);
+      const right = lerp(a.right, b.right, front);
+      const top = lerp(lerp(a.top, Math.min(a.top, b.top), front), b.top, back);
+      const bottom = lerp(lerp(a.bottom, Math.max(a.bottom, b.bottom), front), b.bottom, back);
+      marker.style.transform = `translate(${left}px, ${top}px)`;
+      marker.style.width = `${right - left}px`;
+      marker.style.height = `${bottom - top}px`;
+    }
+
+    // Dots near the mouse swell, like the macOS dock. The swelling glides
+    // from dot to dot, and fades in and out as the mouse enters and leaves.
+    function sizeDots() {
+      if (targetX !== null) {
+        if (focusX === null) focusX = targetX; // entering: start on that dot
+        focusX += (targetX - focusX) * GLIDE;
+        strength += (1 - strength) * GLIDE;
+      } else {
+        strength += (0 - strength) * GLIDE;
+        if (strength < 0.01) { strength = 0; focusX = null; }
+      }
+      dots.forEach((dot, i) => {
+        let size = DOT;
+        if (focusX !== null) {
+          const d = (focusX - restX[i]) / (REACH * rem);
+          size = DOT + (DOT_MAX - DOT) * strength * Math.exp(-d * d);
         }
-      }
-
-      // Walk back through the chosen breaks to get the columns
-      const columns = [];
-      for (let end = count; end > 0; end = breakAt[end]) {
-        columns.unshift({ start: breakAt[end], end, width: columnWidth(breakAt[end], end) });
-      }
-      return columns;
+        dot.style.width = dot.style.height = `${size * rem}px`;
+      });
     }
 
-    // Keep the view inside the second set: if it drifts out, jump back or
-    // forward by exactly one set. The sets look identical, so you can't see it.
-    function showPosition() {
-      if (!setWidth) return;
-      pos = setWidth + (((pos - setWidth) % setWidth) + setWidth) % setWidth;
-      track.scrollLeft = pos;
-      shownAt = track.scrollLeft;
+    // Runs every frame only while the dots are swelling or shrinking
+    function animateDots() {
+      dotsFrame = null;
+      sizeDots();
+      drawMarker();
+      if (targetX !== null || strength > 0) dotsFrame = requestAnimationFrame(animateDots);
     }
 
-    // BIG SCREENS: plan the columns, build them if the plan changed, size
-    // them, then measure one set.
-    function layoutStrip() {
-      // The photos fill the track's height minus its top and bottom padding
-      // (the padding leaves room for the hover shadow)
-      const style = getComputedStyle(track);
-      const height = track.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-      const gap = parseFloat(style.columnGap) || 0;
-      const columns = planColumns(height, gap);
+    function startDots() {
+      if (dotsFrame === null) dotsFrame = requestAnimationFrame(animateDots);
+    }
 
-      const key = columns.map(c => c.end).join(',');
-      if (key !== planKey || track.children.length !== columns.length * sets.length) {
-        planKey = key;
-        columnCount = columns.length;
-        track.replaceChildren(...sets.flatMap(set =>
-          columns.map(({ start, end }) => makeColumn(set.slice(start, end)))));
-      }
+    // Measure where the dots sit at rest. The row widens as the dots swell,
+    // so the mouse is always compared with these rest positions instead.
+    function measureDots() {
+      rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      dots.forEach(dot => { dot.style.width = dot.style.height = `${DOT * rem}px`; });
+      restX = dots.map(dot => {
+        const r = dot.getBoundingClientRect();
+        return r.left + r.width / 2;
+      });
+      if (strength > 0) startDots(); // put any hover swelling back
+    }
 
-      [...track.children].forEach((column, n) => {
-        column.style.width = `${columns[n % columnCount].width}px`;
-        // Share out the height so each photo keeps its own shape
-        // (a photo's height is its width divided by its ratio)
-        [...column.children].forEach(photo => {
-          photo.style.flexGrow = 1 / ratioOf(photo.dataset.project);
-        });
+    dotsWrap.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || !restX.length) return; // touch screens don't hover
+      const x = e.clientX;
+      let nearest = 0;
+      restX.forEach((centre, i) => {
+        if (Math.abs(centre - x) < Math.abs(restX[nearest] - x)) nearest = i;
       });
 
-      const oldWidth = setWidth;
-      setWidth = track.children[columnCount].offsetLeft - track.children[0].offsetLeft;
-
-      // Safety check: if the strip has no proper size (for example its CSS
-      // hasn't loaded), stop here instead of adding copies forever
-      if (setWidth < 50) {
-        setWidth = 0;
+      // Off past either end of the dots: no swelling
+      const spacing = restX.length > 1 ? restX[1] - restX[0] : DOT * rem;
+      if (Math.abs(restX[nearest] - x) > spacing * 1.5) {
+        targetX = null;
+        hoverDot = null;
+        startDots();
         return;
       }
 
-      // There must be enough copies to fill the screen on both sides of the
-      // second set. Add more if the screen is very wide (10 sets at most).
-      if (sets.length < Math.min(2 + Math.ceil(track.clientWidth / setWidth), 10)) {
-        addSet(false);
-        layoutStrip();
+      // Stay on the current dot until the mouse is SNAP_AT of the way to another
+      if (hoverDot === null) {
+        hoverDot = nearest;
+      } else if (nearest !== hoverDot) {
+        const lead = Math.abs(x - restX[hoverDot]) - Math.abs(x - restX[nearest]);
+        if (lead > (2 * SNAP_AT - 1) * spacing) hoverDot = nearest;
+      }
+      targetX = restX[hoverDot];
+      startDots();
+    });
+
+    dotsWrap.addEventListener('pointerleave', () => {
+      targetX = null;
+      hoverDot = null;
+      startDots();
+    });
+
+    // Work out how far the row slides, and make the scroller that much taller
+    // than the screen, so one pixel scrolled down = one pixel slid sideways
+    function measureProjects() {
+      // Phones: a plain list that scrolls down with the page, no pinning
+      const pinned = !phoneLayout.matches;
+      projectsSection.classList.toggle('is-pinned', pinned);
+      if (!pinned) {
+        projectsScroller.style.height = '';
+        track.style.transform = '';
+        distance = 0;
         return;
       }
 
-      // Stay on the same photos after a resize
-      pos = oldWidth ? pos * (setWidth / oldWidth) : setWidth;
-      showPosition();
-    }
+      distance = Math.max(0, track.scrollWidth - viewport.clientWidth);
+      projectsScroller.style.height = `${pin.offsetHeight + distance}px`;
+      const padding = parseFloat(getComputedStyle(track).paddingLeft);
+      stops = panels.map(panel => Math.min(Math.max(panel.offsetLeft - padding, 0), distance));
 
-    // PHONES: one column without loop.
-    function layoutGrid() {
-      originals.forEach(photo => { photo.style.flexGrow = ''; });
-      if (planKey !== 'phone') {
-        planKey = 'phone';
-        track.replaceChildren(makeColumn(originals));
-      }
-      setWidth = 0; // nothing to loop, so nothing moves
-    }
-    function layoutProjects() {
-      if (phoneLayout.matches) layoutGrid();
-      else layoutStrip();
-    }
-
-    // First set: copies. Second set: the real photos (so the keyboard tabs
-    // through those). Third set: copies.
-    if (count > 0) {
-      addSet(false);
-      addSet(true);
-      addSet(false);
-      layoutProjects();
-
-      let layoutFrame = null;
-      const scheduleLayout = () => {
-        if (layoutFrame === null) {
-          layoutFrame = requestAnimationFrame(() => {
-            layoutFrame = null;
-            layoutProjects();
-          });
+      // The last few projects can all fit on screen at the end, so they'd
+      // share one stop. Spread them between the last separate stop and the
+      // end, so every dot has its own position.
+      const firstAtEnd = stops.findIndex(stop => stop >= distance - 1);
+      if (firstAtEnd > 0 && firstAtEnd < stops.length - 1) {
+        const from = stops[firstAtEnd - 1];
+        const shared = stops.length - firstAtEnd;
+        for (let k = 0; k < shared; k++) {
+          stops[firstAtEnd + k] = from + (distance - from) * (k + 1) / shared;
         }
-      };
-      // Re-plan when each photo's real shape becomes known, on resize, and
-      // when the screen crosses between the phone and big-screen layouts
-      originals.forEach(project => {
-        const img = project.querySelector('img');
-        if (!img.complete) img.addEventListener('load', scheduleLayout, { once: true });
-      });
-      new ResizeObserver(scheduleLayout).observe(track);
-      phoneLayout.addEventListener('change', scheduleLayout);
-
-      // Arrow buttons: slide smoothly by most of the strip's width.
-      // Clicking again mid-slide adds another step on top.
-      function slideBy(direction) {
-        const distance = direction * track.clientWidth * ARROW_STEP;
-        const target = glide ? glide.from + glide.distance + distance : pos + distance;
-        glide = { from: pos, distance: target - pos, start: performance.now() };
-      }
-      projectStrip.querySelector('.strip-arrow-prev').addEventListener('click', () => slideBy(-1));
-      projectStrip.querySelector('.strip-arrow-next').addEventListener('click', () => slideBy(1));
-
-      // Scrolling by hand (trackpad, Shift + wheel, swipe)
-      let lastManual = -Infinity; // when the visitor last moved the strip themselves
-      track.addEventListener('scroll', () => {
-        if (Math.abs(track.scrollLeft - shownAt) < 1) return; // our own movement
-        glide = null;
-        lastManual = performance.now();
-        pos = track.scrollLeft;
-        showPosition();
-      }, { passive: true });
-
-      // Dragging with the mouse
-      let drag = null;
-      let dragged = false;
-      projectStrip.addEventListener('pointerdown', (e) => {
-        dragged = false; // a new press, so forget any earlier drag
-        if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('.strip-arrow')) return;
-        glide = null;
-        drag = { startX: e.clientX, startPos: pos };
-      });
-      window.addEventListener('pointermove', (e) => {
-        if (!drag) return;
-        const moved = e.clientX - drag.startX;
-        if (Math.abs(moved) > 5) dragged = true; // a tiny wobble still counts as a click
-        if (dragged) {
-          pos = drag.startPos - moved;
-          showPosition();
-        }
-      });
-      window.addEventListener('pointerup', () => { drag = null; });
-      // A drag shouldn't also open the pop-up when the mouse is let go
-      projectStrip.addEventListener('click', (e) => {
-        if (dragged) e.stopPropagation();
-      }, true);
-      // Stop the browser dragging the photo itself
-      track.addEventListener('dragstart', (e) => e.preventDefault());
-      // Clicking a copy shouldn't give it keyboard focus. Copies are hidden
-      // from screen readers, and a hidden element mustn't have focus.
-      track.addEventListener('mousedown', (e) => {
-        if (e.target.closest('[aria-hidden="true"]')) e.preventDefault();
-      });
-
-      // Projects strip auto-scrolls unless the visitor is interacting with it
-      const dialog = document.querySelector('.project-dialog');
-      let hovered = false;
-      let touching = false;
-      let focused = false;
-      let onScreen = true;
-
-      projectStrip.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hovered = true; });
-      projectStrip.addEventListener('pointerleave', () => { hovered = false; });
-      projectStrip.addEventListener('touchstart', () => { touching = true; }, { passive: true });
-      ['touchend', 'touchcancel'].forEach(eventName => {
-        projectStrip.addEventListener(eventName, () => {
-          touching = false;
-          lastManual = performance.now();
-        });
-      });
-      projectStrip.addEventListener('focusin', (e) => { focused = e.target.matches(':focus-visible'); });
-      projectStrip.addEventListener('focusout', () => { focused = false; });
-      new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; }).observe(projectStrip);
-
-      function shouldMove() {
-        return AUTO_SCROLL && !reduceMotion.matches && !hovered && !touching && !focused && onScreen &&
-          !(dialog && dialog.open) && performance.now() - lastManual > RESUME_AFTER_MS;
       }
 
-      let lastTime = null;
-      function step(now) {
-        if (glide) {
-          // Arrow-button slide (instant if the visitor prefers less motion)
-          const progress = reduceMotion.matches ? 1 : Math.min((now - glide.start) / ARROW_MS, 1);
-          pos = glide.from + glide.distance * easeInOutCubic(progress);
-          showPosition();
-          if (progress === 1) glide = null;
-        } else if (lastTime !== null && shouldMove()) {
-          const seconds = Math.min(now - lastTime, 100) / 1000; // skip long gaps, e.g. after switching tabs
-          pos += (setWidth / SECONDS_PER_LOOP) * seconds;
-          showPosition();
-        }
-        lastTime = now;
-        requestAnimationFrame(step);
-      }
-      requestAnimationFrame(step);
+      measureDots();
+      updateProjects();
     }
+
+    // Scroll the page to where a project has slid to the left edge
+    function goToProject(index) {
+      if (!distance) return;
+      const y = projectsScroller.getBoundingClientRect().top + window.scrollY + stops[index];
+      if (lenis) lenis.scrollTo(y, { duration: 1, easing: easeInOutCubic });
+      else window.scrollTo({ top: y });
+    }
+
+    window.addEventListener('scroll', scheduleProjects, { passive: true });
+    // With Lenis, move the row in the same frame Lenis moves the page
+    if (lenis) lenis.on('scroll', updateProjects);
+    window.addEventListener('resize', measureProjects);
+    phoneLayout.addEventListener('change', measureProjects);
+    new ResizeObserver(measureProjects).observe(track); // e.g. when the photos finish loading
+    measureProjects();
+
+    // Decode every project photo up front, so none of them stutters the
+    // first time it slides into view
+    track.querySelectorAll('img').forEach(img => {
+      img.decode().catch(() => { }); // ignore photos that fail to load
+    });
+
+    // Dots: jump to that project
+    dots.forEach((dot, i) => dot.addEventListener('click', () => goToProject(i)));
+
+    // Keyboard: tabbing to a project that's off to the side brings it into
+    // view. Mouse clicks and taps leave the page where it is.
+    viewport.addEventListener('scroll', () => { viewport.scrollLeft = 0; }); // the row only moves by transform
+    track.addEventListener('focusin', (e) => {
+      if (!e.target.matches(':focus-visible')) return;
+      const panel = e.target.closest('.project-panel');
+      if (!panel) return;
+      const box = panel.getBoundingClientRect();
+      if (box.left >= 0 && box.right <= window.innerWidth) return; // already on screen
+      goToProject(panels.indexOf(panel));
+    });
   }
 
   // PROJECT POP-UP: clicking a photo copies that project's <template>
   // (written by Jekyll from projects.yml) into the pop-up and opens it.
   const projectDialog = document.querySelector('.project-dialog');
 
-  if (projectStrip && projectDialog) {
+  if (projectsScroller && projectDialog) {
     const dialogContent = projectDialog.querySelector('.project-dialog-content');
 
-    projectStrip.addEventListener('click', (e) => {
+    projectsScroller.addEventListener('click', (e) => {
       const project = e.target.closest('.project');
       if (!project) return;
 
@@ -568,7 +546,7 @@ onReady(() => {
 
       projectDialog.showModal();
       if (lenis) lenis.stop(); // the page behind stays still
-      projectDialog.scrollTop = 0; // always start at the top
+      dialogContent.scrollTop = 0; // always start at the top (phones scroll this box)
     });
 
     // Close when the X is clicked
@@ -585,7 +563,7 @@ onReady(() => {
         if (!inside) projectDialog.close();
       }
     });
-        // Let the page scroll again once the pop-up closes
+    // Let the page scroll again once the pop-up closes
     projectDialog.addEventListener('close', () => {
       if (lenis) lenis.start();
     });

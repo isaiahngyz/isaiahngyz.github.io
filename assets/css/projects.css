@@ -1,359 +1,329 @@
-/* PROJECTS: looping photo strip with project pop-up */
+/* PROJECTS: scrolling down the page moves the projects sideways.
+   The section pins to the screen while its projects slide past, then the
+   page carries on. scripts.js adds .is-pinned and does the moving. Without
+   JavaScript, the projects are a row you can scroll sideways yourself. */
 
 #projects {
-  padding-top: 4rem;
+  padding: 0;
   background-color: var(--primary-color);
 }
 
+.projects-pin {
+  --frame: max(var(--page-gutter), calc((100vw - var(--content-max)) / 2)); /* page frame edge */
+  --panel-height: clamp(12rem, 48vh, 34rem); /* height of each project photo */
+  display: flex;
+  flex-direction: column;
+  gap: var(--margin-l);
+  padding: 4rem 0 var(--margin-xl); /* 4rem clears the nav bar */
+}
+
 .projects-header {
-  margin-inline: calc(50% - 50vw);
-  margin-bottom: var(--margin-l);
   background-color: var(--secondary-color);
 }
 
 .projects-header h2 {
-  padding: var(--margin-s) max(var(--page-gutter), calc((100% - var(--content-max)) / 2));
+  padding: var(--margin-s) var(--frame);
   font-family: "Satoshi-Black";
   font-size: clamp(var(--font-4xl), 3vw, var(--font-5xl));
   color: var(--primary-color);
 }
 
-/* PHOTO STRIP: two rows of photos sliding sideways in a loop, */
-.projects-strip {
-  --strip-height: clamp(18rem, 32vw, 38rem);
-  --strip-pad: var(--margin-m);
-  --gap: var(--margin-s);
-  --fade-width: 8%;
-  position: relative;
-  margin-inline: calc(50% - 50vw);
-  user-select: none;
-}
-
-/* Faded edges */
-.projects-strip::before,
-.projects-strip::after {
-  content: "";
-  position: absolute;
-  top: var(--strip-pad);
-  height: calc(var(--strip-height) - 2 * var(--strip-pad));
-  z-index: 2;
-  width: var(--fade-width);
-}
-
-.projects-strip::before {
-  left: 0;
-  background: linear-gradient(to right, color-mix(in srgb, var(--secondary-color) 85%, transparent), transparent);
-}
-
-.projects-strip::after {
-  right: 0;
-  background: linear-gradient(to left, color-mix(in srgb, var(--secondary-color) 85%, transparent), transparent);
-}
-
-/* Scrolling */
-.projects-track {
-  display: flex;
-  gap: var(--gap);
-  height: var(--strip-height);
-  padding-block: var(--strip-pad);
+.projects-viewport {
   overflow-x: auto;
-  overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
 
-.projects-track::-webkit-scrollbar {
+.projects-viewport::-webkit-scrollbar {
   display: none;
 }
 
-.project-column {
-  flex: none;
+.projects-track {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: var(--gap);
+  align-items: flex-start;
+  gap: clamp(var(--margin-l), 4vw, 4rem);
+  width: max-content;
+  padding: var(--margin-m) var(--frame); /* room for the hover shadow */
+  list-style: none;
 }
 
-.project-column .project {
-  flex: 1 1 0;
-  min-height: 0;
-}
-
-.project {
+/* Pinned mode: the section stays on screen while the row slides */
+#projects.is-pinned .projects-pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
   overflow: hidden;
 }
 
-.project img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+#projects.is-pinned .projects-viewport {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
 }
 
-/* Without JavaScript: one row of photos you can scroll sideways */
-.projects-track > .project {
-  flex: none;
-  height: 100%;
+#projects.is-pinned .projects-track {
+  will-change: transform;
 }
 
-.projects-track > .project img {
-  width: auto;
-}
-
-/* Arrow buttons to navigate the photo strip */
-.strip-arrow {
-  position: absolute;
-  top: calc(var(--strip-height) / 2); /* middle of the photo rows */
-  z-index: 3; /* above the faded edges */
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
+/* Each project: photo with a gold block behind it (like the About photo).
+   The number, title and a "+" sit on the photo, anchored to the bottom,
+   with a thin line between them and corner marks at the top, so the photo
+   reads as something to click rather than just a picture. */
+.project {
+  --block: var(--margin-s); /* how far the gold block sticks out */
+  display: block;
+  padding: 0;
   border: none;
-  border-radius: 50%;
-  color: var(--secondary-color);
-  background-color: var(--primary-color);
-  box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 0.25);
+  text-align: left;
+  color: var(--primary-color);
+  background: none;
   cursor: pointer;
-  opacity: 0;
-  transform: translateY(-50%);
-  transition: opacity 0.2s ease, color 0.2s ease;
-}
-
-.strip-arrow-prev {
-  left: calc(var(--page-gutter) / 2);
-}
-
-.strip-arrow-next {
-  right: calc(var(--page-gutter) / 2);
-}
-
-.strip-arrow svg {
-  width: 1.5rem;
-  height: 1.5rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.projects-strip:hover .strip-arrow,
-.strip-arrow:focus-visible {
-  opacity: 1;
-}
-
-.strip-arrow:hover,
-.strip-arrow:focus-visible {
-  color: var(--accent-color);
-}
-
-/* Touch screens no hover, use swipe instead */
-@media (hover: none) {
-  .strip-arrow {
-    display: none;
-  }
-}
-
-/* Without JavaScript the buttons stay disabled: hide the arrows and
-   don't show a pointer cursor on the photos */
-.strip-arrow:disabled {
-  display: none;
 }
 
 .project:disabled {
   cursor: default;
 }
 
-/* Each photo's caption: the title and a "View project" button.
-   Big screens: shown over the bottom of the photo on hover or keyboard focus
-   (always shown on touch screens, which can't hover). Phones: see below. */
-.project {
-  position: relative;
-  text-align: left;
+.project-media {
+  position: relative; /* the overlay is placed inside it */
+  display: block;
+  overflow: hidden; /* crops the zoom; doesn't clip the gold block */
+  box-shadow: var(--block) var(--block) 0 var(--accent-color);
 }
 
-.project-caption {
+.project-media img {
+  display: block;
+  width: auto;
+  height: var(--panel-height);
+  max-width: min(80vw, 60rem);
+  object-fit: cover;
+}
+
+.project-overlay {
   position: absolute;
-  inset: auto 0 0 0; /* along the bottom edge */
+  inset: 0;
   display: flex;
-  padding: var(--margin-xl) var(--margin-s) var(--margin-s);
-  color: var(--primary-color);
-  background: linear-gradient(to top, rgb(0 0 0 / 0.9), transparent);
-  opacity: 0;
-  transition: opacity 0.3s ease;
+  align-items: flex-end;
+  gap: var(--margin-s);
+  padding: var(--margin-m);
+  background: linear-gradient(to top, rgb(0 0 0 / 0.75), transparent 50%);
   pointer-events: none;
+}
+
+.project-info {
+  display: flex;
+  align-items: baseline;
+  gap: var(--margin-s);
+  min-width: 0; /* long titles wrap instead of pushing the icon off */
+}
+
+.project-number {
+  flex: none;
+  font-family: "Satoshi-Bold";
+  font-size: var(--font-s);
+  color: var(--accent-color);
 }
 
 .project-title {
   font-family: "Satoshi-Bold";
   font-size: clamp(var(--font-l), 1rem + 0.4vw, var(--font-xl));
   line-height: 1.2;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
 }
 
-.project:focus-visible .project-caption {
-  opacity: 1;
+/* Thin line from the title to the icon; reaches all the way on hover */
+.project-line {
+  flex: 1;
+  min-width: var(--margin-m);
+  height: 1px;
+  margin-bottom: calc(0.875rem - 0.5px); /* level with the middle of the icon */
+  background-color: rgb(255 255 255 / 0.6);
+  transform: scaleX(0.4);
+  transform-origin: right;
+}
+
+/* "+" in a square, bottom right */
+.project-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1.5px solid var(--primary-color);
+  color: var(--primary-color);
+}
+
+.project-icon svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: square;
+}
+
+.project:focus-visible {
+  outline: none;
+}
+
+.project:focus-visible .project-media {
+  outline: 3px solid var(--secondary-color);
+  outline-offset: 3px;
+}
+
+/* Hover */
+@media (prefers-reduced-motion: no-preference) {
+  .project-media {
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .project-media img {
+    transition: transform 0.4s ease;
+  }
+
+  .project-line,
+  .project-icon svg {
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .project-icon {
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+  }
 }
 
 @media (hover: hover) {
-  .project:not(:disabled):hover .project-caption {
-    opacity: 1;
-  }
-}
-
-@media (hover: none) {
-  .project-caption {
-    opacity: 1;
-  }
-}
-
-/* Floating effect: on hover the photo lifts with a drop shadow, and
-   presses back down when clicked */
-@media (hover: hover) {
-  .project:not(:disabled):hover,
-  .project:focus-visible {
-    z-index: 1; /* shadow falls over the neighbouring photos */
-    box-shadow: 0 0.375rem 0.75rem rgb(0 0 0 / 0.3);
+  .project:not(:disabled):hover .project-media,
+  .project:focus-visible .project-media {
+    --block: 1rem;
   }
 
-  .project:not(:disabled):active {
-    box-shadow: 0 0.125rem 0.25rem rgb(0 0 0 / 0.25);
+  .project:not(:disabled):hover .project-icon,
+  .project:focus-visible .project-icon {
+    border-color: var(--accent-color);
+    background-color: var(--accent-color);
+  }
+
+  .project:not(:disabled):active .project-media {
+    --block: 0.6rem;
   }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .project {
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  .project:not(:disabled):hover .project-media,
+  .project:focus-visible .project-media {
+    transform: translate(-0.15rem, -0.15rem);
   }
 
-  .project:not(:disabled):hover {
-    transform: translateY(-0.25rem);
+  .project:not(:disabled):hover .project-media img,
+  .project:focus-visible .project-media img {
+    transform: scale(1.05);
   }
 
-  .project:not(:disabled):active {
-    transform: translateY(0) scale(0.98);
+  .project:not(:disabled):hover .project-line,
+  .project:focus-visible .project-line {
+    transform: scaleX(1);
+  }
+
+  .project:not(:disabled):hover .project-icon svg,
+  .project:focus-visible .project-icon svg {
+    transform: rotate(90deg);
+  }
+
+  .project:not(:disabled):active .project-media {
+    transform: translate(0.15rem, 0.15rem);
     transition-duration: 0.1s;
   }
 }
 
-/* Phones projects layout*/
+/* carousel navigation */
+.projects-dots {
+  position: relative;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  height: calc(1.375rem + 1rem);
+  padding-inline: var(--frame);
+}
+
+#projects.is-pinned .projects-dots {
+  display: flex;
+}
+
+.projects-dot {
+  box-sizing: content-box;
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  padding: 0.5rem 0.25rem;
+  border: none;
+  border-radius: 0;
+  background-color: var(--secondary-color);
+  background-clip: content-box;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.projects-dot:hover {
+  background-color: color-mix(in srgb, var(--secondary-color) 40%, transparent);
+}
+
+.projects-dot:focus-visible {
+  outline: 2px solid var(--secondary-color);
+  outline-offset: 2px;
+}
+
+/* Gold marker */
+.projects-dot-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0.625rem;
+  height: 0.625rem;
+  background-color: var(--accent-color);
+  pointer-events: none;
+}
+
+/* Phones: a plain list of projects that scrolls down with the page.
+   No pinning, sliding or dots. Keep 767px in step with scripts.js. */
 @media (max-width: 767px) {
-  .projects-strip {
-    margin-inline: 0;
-  }
-
-  .projects-strip::before,
-  .projects-strip::after,
-  .strip-arrow {
-    display: none;
-  }
-
-  .projects-track {
-    display: flex;
-    flex-direction: column;
-    gap: var(--margin-l);
-    height: auto;
-    padding-block: 0;
+  .projects-viewport {
     overflow: visible;
   }
 
-  .project-column {
-    align-items: center;
-    gap: var(--margin-l);
+  .projects-track {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--margin-xl);
+    width: auto;
+    padding: var(--margin-m) var(--frame) var(--margin-xl);
   }
 
-  /* Cards */
-  .project-column .project,
-  .projects-track > .project {
-    flex: none;
-    display: block;
+  .project {
     width: 100%;
-    max-width: 26rem;
-    height: auto;
-    padding: 0;
-    overflow: hidden;
-    color: var(--primary-color);
-    box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.2); /* floating card */
   }
 
-  .project img,
-  .projects-track > .project img {
+  .project-media img {
     width: 100%;
     height: auto;
+    max-width: none;
   }
 
-  .project::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgb(0 0 0 / 0.75), transparent 60%);
-  }
-
-  /* Title and button over the bottom of the photo, always shown */
-  .project-caption {
-    z-index: 1;
-    padding: var(--margin-l);
-    background: none;
-    opacity: 1;
-  }
-
-  .project-title {
-    font-size: var(--font-xl);
-  }
-
-  /* Pressing a card pushes it down: it shrinks a little and its shadow tightens */
-  .project:active {
-    box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 0.2);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .project {
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .project:active {
-      transform: scale(0.97);
-    }
-  }
-}
-
-/* Each photo as a button */
-.project {
-  display: block;
-  padding: 0;
-  border: none;
-  background: none;
-  cursor: pointer;
-}
-
-.project:focus-visible {
-  outline: 3px solid var(--accent-color);
-  outline-offset: -3px;
-}
-
-/* Slight zoom on hover */
-@media (prefers-reduced-motion: no-preference) {
-  .project img {
-    transition: transform 0.4s ease;
-  }
-
-  .project:focus-visible img {
-    transform: scale(1.05);
-  }
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .project:not(:disabled):hover img {
-    transform: scale(1.05);
+  .project-line {
+    transform: none;
   }
 }
 
 /* Project pop-up */
 .project-dialog {
-  width: min(90vw, 60rem);
-  overflow-y: auto;
+  width: min(90vw, 80rem);
   max-height: 85vh;
   margin: auto;
-  padding: var(--margin-xl);
+  padding: 0;
+  overflow: hidden;
   border: none;
-  border-radius: 0.5rem;
   color: var(--secondary-color);
   background-color: var(--primary-color);
 }
@@ -363,28 +333,45 @@
 }
 
 .project-dialog-close {
-  position: sticky;
-  top: 0;
+  position: absolute;
+  top: var(--margin-m);
+  right: var(--margin-m);
   z-index: 1;
   display: grid;
   place-items: center;
   width: 2.5rem;
   height: 2.5rem;
-  margin: 0 0 -2.5rem auto;
   border: none;
   border-radius: 50%;
   font-size: var(--font-2xl);
   line-height: 1;
   color: var(--secondary-color);
   background-color: var(--primary-color);
-  box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 0.2);
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.3), 0 0.125rem 0.25rem rgb(0 0 0 / 0.2);
+  cursor: pointer;
+  transition: background-color 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
 }
 
 .project-dialog-close:hover,
 .project-dialog-close:focus-visible {
-  color: var(--accent-color);
-  background-color: var(--hover-color);
+  color: var(--primary-color);
+  background-color: var(--accent-color);   /* turns gold */
+}
+
+.project-dialog-close:focus-visible {
+  outline: 2px solid var(--secondary-color);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .project-dialog-close:hover {
+    transform: rotate(90deg) scale(1.08);
+  }
+
+  .project-dialog-close:active {
+    transform: rotate(90deg) scale(0.95);
+  }
 }
 
 /* Stop the page behind the pop-up from scrolling */
@@ -393,12 +380,67 @@ html:has(.project-dialog[open]) {
 }
 
 /* Pop-up content */
+.project-dialog-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
+  max-height: 85vh;
+}
+
+.project-detail-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--margin-xl);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--secondary-color) 35%, transparent) transparent;
+}
+
+.project-detail-body > :first-child {
+  margin-top: 0;
+}
+
+.project-detail-media {
+  display: grid;
+  place-items: center;
+  align-items: start;
+  padding: var(--margin-xl);
+  background-color: var(--primary-color);
+}
+
 .project-detail-image {
-  width: 100%;
-  max-height: 55vh;
-  object-fit: contain;
-  border-radius: 0.25rem;
-  background-color: var(--hover-color);
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(50vw, 36rem);
+  max-height: 85vh;
+}
+
+/* Narrow screens: photo on top, text below, and the whole thing scrolls */
+@media (max-width: 767px) {
+  .project-dialog-content {
+    display: flex;
+    flex-direction: column;
+    max-height: 85vh;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .project-detail-media {
+    order: -1;
+    flex-shrink: 0;
+  }
+
+  .project-detail-image {
+    max-width: 100%;
+    max-height: 50vh;
+  }
+
+  .project-detail-body {
+    contain: none;
+    overflow: visible;
+    padding: var(--margin-l);
+  }
 }
 
 .project-detail-title {
